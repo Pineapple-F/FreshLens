@@ -17,20 +17,22 @@
 <input type="file" id="camera" accept="image/*" capture="environment" hidden>
 <main id="home">
 <div class="hero" id="hero">
-<div class="greet"><div id="today"></div><h1>我的果篮</h1><p id="homebrief"></p>
+<div class="greet"><h1>我的果篮</h1><p id="homebrief"></p>
 <div class="actions"><button id="upload" class="solid" data-act="upload"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>拍照或选图</button><button class="textlink" data-act="manual">手动添加 ＋</button></div>
-<div id="shortcuts"><button data-act="samples">试用样图 ↗</button><span></span><a href="#gallery">实景图库 ↗</a><span></span><button data-act="demo" id="demo">体验示例果篮 ↗</button></div>
+
 </div>
 </div>
 <div id="demoInfo" hidden>示例果篮　仅供体验，操作不会改动个人记录。<button data-act="demo" class="under">退出体验</button></div>
-<div class="pantry"><section id="overview"></section><section id="inventory"></section></div>
-<section id="photoShelf"></section>
-<section id="how"></section>
+<div class="basketTabs">
+<div id="views"><button data-shelf="fruit">果篮照片 <span>24</span></button><button data-shelf="test">测试样图 <span>60</span></button><button data-shelf="stock">库存明细 <span id="qtyTotal"></span></button></div>
+<button data-act="demo" id="demo">体验示例果篮 ↗</button>
+</div>
+<section id="gallery"></section>
+<div class="pantry" id="pantry" hidden><section id="overview"></section><section id="inventory"></section></div>
 </main>
-<main id="gallery" hidden></main>
 <main id="scan" hidden>
-<div class="intro"><div><button class="back" data-act="back">← 我的果篮</button><h1>核对照片</h1><p id="subhead"></p></div><div class="actions"><button class="light" data-act="samples">切换样图</button><button class="solid" data-act="upload" data-online>重新选图</button></div></div>
-<section id="queue" hidden></section>
+<div class="intro"><div><button class="back" data-act="back">← 我的果篮</button><h1>识别结果对比</h1><p id="subhead"></p></div><div class="actions"><button class="light" data-act="samples">切换样图</button><button class="solid" data-act="upload" data-online>重新选图</button></div></div>
+<div id="browse" hidden></div><section id="queue" hidden></section>
 <div class="bench">
 <section class="viewer" id="drop"><div class="toolbar"><span id="serial"></span><div class="seg" id="modes"><button data-view="raw">原图</button><button data-view="heat">Grad-CAM</button><button data-view="split">对照</button></div>
 <button data-act="zoom" aria-label="放大图片"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button></div>
@@ -38,18 +40,18 @@
 <div class="status"><small id="meta"></small><small id="hint"></small></div>
 </section>
 <section class="response"><div class="headrow"><h2 id="resultTitle"></h2><span id="agreement"></span></div>
-<div id="report"></div><div id="credit" hidden></div>
+<div id="compare"></div><div id="report"></div>
 <div id="selection"></div>
 </section>
 </div>
-<details class="tech" id="technical"><summary>模型对比与图像实验</summary>
-<div class="science"><div><h3>本次预测</h3><div id="compare"></div><div id="trace"></div><button id="export" data-act="export" class="under">下载分数 CSV ↓</button></div>
+<details class="tech" id="technical"><summary>六类得分与图像实验</summary>
+<div class="science"><div><h3>分类详情</h3><div id="trace"></div><button id="export" data-act="export" class="under">下载分数 CSV ↓</button></div>
 <div><h3>改变拍摄条件</h3><p>点选一种变化，拖动上方照片的分界线。这里比较同一张图在不同条件下的预测，库存只记录原图。</p><div class="tools" id="filters"></div><a href="#lab" class="under">查看完整评测 ↗</a></div></div></details>
 <section class="tray"><div class="headrow"><h2>测试集样图 <small id="num"></small></h2><div class="pickers"><select aria-label="按水果筛选" id="fruitFilter"><option value="">全部品种</option><option value="0">苹果</option><option value="1">香蕉</option><option value="2">橙子</option></select><select id="caseFilter" aria-label="按预测结果筛选"><option value="">全部结果</option><option value="diff">模型分歧</option><option value="fail">LoRA 错判</option><option value="same">模型一致</option></select><button id="prev" data-act="prev" aria-label="向前滚动">←</button><button data-act="next" aria-label="向后滚动">→</button></div></div>
 <div id="strip"></div></section>
 </main>
 <main id="lab" hidden></main><main id="archive" hidden></main><main id="history" hidden></main>
-<footer><span>FreshLens　/　家庭水果记录</span><span>仅观察可见外观，无法判断食用安全与保质期。</span></footer>
+<footer><span>FreshLens　/　<button data-act="credits" class="under">图片许可</button></span><span>仅观察可见外观，无法判断食用安全与保质期。</span></footer>
 <dialog id="modal"><button data-act="close" class="close" aria-label="关闭">×</button><div id="detail"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <script src="/static/paper.js"></script>
