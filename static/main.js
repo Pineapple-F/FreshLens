@@ -9,18 +9,18 @@ const pics=n=>window.FRESH_IMAGES?.[n]||'/static/'+n+'.png'
 const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const group=(keys,fn)=>keys.map(fn).join('')
 const active=v=>v?'on':''
-const catalogue=[2296,31,1769,1222,426,807,1168,2322,...Object.keys(examples).map(Number).filter(n=>![2296,31,1769,1222,426,807,1168,2322].includes(n))]
+const catalogue=[2326,2296,31,1769,1222,426,807,1168,2322,...Object.keys(examples).map(Number).filter(n=>![2326,2296,31,1769,1222,426,807,1168,2322].includes(n))]
 const buttons=(list,key,val)=>group(list,(s,i)=>'<button data-'+key+'="'+i+'" class="'+active(i===val)+'">'+s+'</button>')
 const table=(head,rows,cl='')=>'<div class="scroll"><table class="'+cl+'"><thead><tr>'+group(head,h=>'<th>'+h+'</th>')+'</tr></thead><tbody>'+group(rows,r=>'<tr>'+group(r,v=>'<td>'+v+'</td>')+'</tr>')+'</tbody></table></div>'
 function csv(name,rows){
- const text=rows.map(r=>r.map(x=>'"'+String(x).replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"').join(',')).join('\r\n')
+ const text=rows.map(r=>r.map(x=>'"'+String(x).replace(/^[\u0000-\u0020]*[=+@-]/,"'$&").replace(/"/g,'""')+'"').join(',')).join('\r\n')
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff',text],{type:'text/csv'}));a.download='FreshLens-'+name+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)
 }
 let timer
 function notify(s,persist=false){clearTimeout(timer);$('toast').textContent=s;$('toast').hidden=false;if(!persist)timer=setTimeout(()=>$('toast').hidden=true,3400)}
 function modal(html){$('detail').innerHTML=html;$('modal').showModal()}
 function about(){
- modal('<h2>实验说明</h2><h3>模型及数据</h3><p>六个类别来自 <a href="https://www.kaggle.com/datasets/sriramr/fruits-fresh-and-rotten-for-classification" target="_blank" rel="noopener">Kaggle 水果数据集 ↗</a>。冻结 CLIP ViT-B/32 的编码器，在视觉投影层增加秩为 8 的低秩更新。线性探针仅用于评测对照。</p><h3>分组方式</h3><p>按类别和去除增强前缀后的文件名分组。训练、验证、测试包含 162、39、1,310 组，分别为 1,458、351、2,698 张图片。模型评测中的单次结果使用随机种子 42。</p><h3>操作与限制</h3><p>首页样本来自公开测试集，显示已保存的推理结果。对照模式可拖动分界线，比较输入与 CNN 热力图，或查看扰动前后的图像。单图扰动由浏览器模拟，与批量评测的像素取整可能不同。</p><p>系统对任何输入都会给出六选一结果，分数未经概率校准。多品种同框、非水果和其他品种均超出训练范围。食品安全与剩余保质期无法通过本系统判断。</p><p>库存仅保存在本浏览器。'+(window.FRESH_STATIC?'当前为静态演示。':window.freshPredict?'导入的图片由浏览器本地处理。':'导入图片会发送到当前站点的推理服务。')+'</p>')
+ modal('<h2>如何使用鲜知</h2><h3>拍照与记录</h3><p>每张图只拍一种水果，尽量拍全，避开强反光。支持苹果、香蕉、橙子。选择照片后核对品种、状态和数量，可用于入库、取出或更新已有批次。只有确认后才会变更库存。</p><h3>复查与撤销</h3><p>首页可按存放位置或品种筛选。待复查包含外观异常、主动标记和已到自设复查日的批次。出入记录可撤销本次会话的最近操作。</p><h3>模型及数据</h3><p>六个类别来自 <a href="https://www.kaggle.com/datasets/sriramr/fruits-fresh-and-rotten-for-classification" target="_blank" rel="noopener">Kaggle 水果数据集 ↗</a>。冻结 CLIP ViT-B/32 的编码器，在视觉投影层增加秩为 8 的低秩更新。线性探针仅用于评测对照。</p><h3>分组方式</h3><p>按类别和去除增强前缀后的文件名分组。训练、验证、测试包含 162、39、1,310 组，分别为 1,458、351、2,698 张图片。模型评测中的单次结果使用随机种子 42。</p><h3>操作与限制</h3><p>试用样图来自公开测试集，显示已保存的推理结果。对照模式可拖动分界线，比较输入与 CNN 热力图，或查看扰动前后的图像。单图扰动由浏览器模拟，与批量评测的像素取整可能不同。</p><p>系统对任何输入都会给出六选一结果，分数未经概率校准。多品种同框、非水果和其他品种均超出训练范围。食品安全与剩余保质期无法通过本系统判断。</p><p>库存仅保存在本浏览器。'+(window.FRESH_STATIC?'当前为静态演示。':window.freshPredict?'导入的图片由浏览器本地处理。':'导入图片会发送到当前站点的推理服务。')+'</p>')
 }
 const readStore=()=>{try{return JSON.parse(localStorage.getItem('fresh.v1'))||{items:[],log:[]}}catch{return {items:[],log:[]}}}
 let stock=readStore(),current,variant='clean',view='raw',batch=[],serial=0,busy=false
@@ -28,7 +28,7 @@ const sample=n=>({id:n,url:pics(n),name:'TEST / '+pad(n),label:examples[n].label
 const tips={clean:'',dim:'亮度 × 0.45',bright:'亮度 × 1.60',border:'四周各扩展 15%',spots:'三处褐色椭圆',block:'遮挡中央 16%'}
 function selectItem(o){
  if(current?.id)for(let k in modes)if(current[k]?.url)URL.revokeObjectURL(current[k].url)
- current=o;show('clean')
+ current=o;$('technical').open=false;show('clean')
 }
 function show(k){
  const out=current[k];if(!out)return
@@ -39,16 +39,17 @@ function show(k){
  changeView(k==='clean'?'raw':'split')
  const pred=out.scores.map(top1),same=new Set(pred).size===1
  $('agreement').className=same?'':'warn';$('agreement').textContent=same?'三模型一致':'预测有分歧'
- $('report').innerHTML=group([2,1,0],i=>{
+ $('compare').innerHTML=group([2,1,0],i=>{
    let orig=top1(current.clean.scores[i]),p=pred[i],score=out.scores[i][p]
    let diff=score-current.clean.scores[i][p]
    const wrong=current.id?p!==current.label:p!==pred[2]
-   return '<div class="pred '+(wrong?'wrong':'')+'"><span>'+models[i]+'</span><b>'+labels[p]+'</b><strong>'+pct(score)+'</strong><div class="track"><span style="width:'+pct(score)+'"></span></div>'+(k==='clean'?'':'<em>原图判为'+labels[orig]+'，当前类别得分变化 '+(diff>0?'+':'')+(diff*100).toFixed(2)+' 个百分点</em>')+'</div>'
+   return '<div class="pred '+(wrong?'wrong':'')+'"><span>'+(i===2?"我们的方法":i===1?"基线二":"基线一")+" · "+models[i]+'</span><b>'+labels[p]+'</b><strong>'+pct(score)+'</strong><div class="track"><span style="width:'+pct(score)+'"></span></div>'+(k==='clean'?'':'<em>原图判为'+labels[orig]+'，当前类别得分变化 '+(diff>0?'+':'')+(diff*100).toFixed(2)+' 个百分点</em>')+'</div>'
  })
  let errors=pred.map((v,i)=>v!==current.label?models[i]:null).filter(Boolean)
  const message=current.id?(errors.length===3?'三个模型均与标注不符。':errors.length?errors.join('、')+' 与标注不符。':'三个模型均与标注相符。'):'无人工标注。请核对品种和外观后入库。'
  $('trace').innerHTML='<div class="readout">'+message+'<p>分数为六类 Softmax 最大值，未经概率校准。</p></div><details><summary>六类得分分布</summary>'+table(['类别',...models.slice(0,3)],labels.map((l,j)=>[l,...out.scores.map(a=>pct(a[j]))]))+'</details>'
- $('entry').disabled=k!=='clean';$('entry').textContent=k==='clean'?'核对入库　＋':'仅原图可入库'
+ displayPrediction(k)
+
  document.querySelectorAll('[data-sample],[data-batch]').forEach(b=>b.classList.toggle('on',b.dataset.sample?+b.dataset.sample===current.id:batch[+b.dataset.batch]===current))
 }
 function changeView(v){
@@ -99,7 +100,7 @@ async function tweak(k){
  }catch(e){notify(e.message);return}finally{if(stamp===serial&&item[k])$('toast').hidden=true}
 }
 function batchView(){
- $('queue').hidden=!batch.length
+ $('queue').hidden=batch.length<2
  $('queue').innerHTML='<div class="batchline"><h3>本次导入　'+batch.length+' 张</h3><button data-act="batchExport">下载批量结果 ↓</button></div><div class="batchscroll">'+group(batch,(o,i)=>'<button data-batch="'+i+'" class="'+active(o===current)+'"><img src="'+o.url+'" alt=""><span>'+escapeHTML(o.name)+'</span><small>'+labels[top1(o.clean.scores[2])]+'</small></button>')+'</div>'
 }
 async function upload(files){
@@ -127,16 +128,16 @@ async function upload(files){
   }
   if(added.length){
    for(const o of batch){URL.revokeObjectURL(o.url);for(const k in modes)if(o[k]?.url)URL.revokeObjectURL(o[k].url)}
-   batch=added;selectItem(added[0]);batchView()
+   batch=added;selectItem(added[0]);batchView();goScan()
   }
   if(failed.length)notify(failed.length+' 张失败。'+failed[0]);else $('toast').hidden=true
  }finally{busy=$('upload').disabled=false}
 }
 $('file').onchange=e=>{upload([...e.target.files]);e.target.value=''}
-for(const key of ['dragover','dragleave','drop'])$('drop').addEventListener(key,e=>{
+for(const host of ['drop','hero'])for(const key of ['dragover','dragleave','drop'])$(host).addEventListener(key,e=>{
  e.preventDefault();if(window.FRESH_STATIC)return
- $('drop').classList.toggle('over',key==='dragover')
- if(key==='drop')upload([...e.dataTransfer.files])
+ $(host).classList.toggle('over',key==='dragover')
+ if(key==='drop'){if(host==='hero')target=null;upload([...e.dataTransfer.files])}
 })
 function exportScores(items,k){
  csv('scores',[['样本','标注','条件','模型','预测',...labels],...items.flatMap(o=>o[k].scores.map((s,i)=>[o.name,labels[o.label]||'',modes[k],models[i],labels[top1(s)],...s]))])
@@ -144,62 +145,6 @@ function exportScores(items,k){
 
 let model=2,normalized=false,stressMetric='macro',page=0,filtered=[],scope={truth:'',pred:'',q:'',kind:''}
 const intro=(title,desc,extra='')=>'<div class="intro"><div><h1>'+title+'</h1><p>'+desc+'</p></div>'+extra+'</div>'
-function lab(){
- const metrics=['macro','acc','recall','fpr']
- $('lab').innerHTML=intro('模型评测','公开测试集共 2,698 张，来自 1,310 组。下表使用固定种子 42 选出的模型。','<button class="light" data-act="downloadLab">下载指标 CSV ↓</button>')+
- '<section class="paper">'+table(['方法','Macro-F1','准确率','腐坏召回率','正常误报率','漏报 / 张','误报 / 张'],tags.map((t,i)=>{
-  let d=summary[t].test
-  return [models[i],...metrics.map(k=>pct(d[k])),1534-d.tp,d.fp]
- }),'metrics')+'<p>品种和状态都匹配才计入六分类正确。召回率与误报率只看状态，分母分别为 1,534 张腐坏图、1,164 张新鲜图。线性探针冻结视觉编码器，仅训练一个六分类线性层。</p></section>'+
- '<div class="pair"><section><h2>六分类混淆矩阵</h2><p>行是真实标签，列是模型预测。点击数字查看原始记录。</p><div id="modelPick" class="chips"></div><div id="matrix"></div></section>'+
- '<section><h2>扰动敏感性</h2><p>固定 360 张样本，每类 60 张。各处理单独施加。</p><div id="metricPick" class="chips"></div><div id="stress"></div></section></div>'+
- '<section class="pair"><div><h2>同源样本的影响</h2><p>每次按相同类别配额分别训练 162 张独立图和 162 张同源图，共比较 100 次。目标组是同源臂训练图对应的测试来源。</p>'+
- table(['评测范围','独立训练','同源训练','差值 / 百分点'],['target','other','all'].map((k,i)=>[['目标组','其余组','全量'][i],pct(overlap[k+'_clean_macro'].mean),pct(overlap[k+'_overlap_macro'].mean),(100*overlap[k+'_delta_macro'].mean).toFixed(2)]))+
- '<p>同源训练对目标组的平均增幅比其余组高 2.07 个百分点。固定该划分，在 100 次配对重复中均值差的 95% 置信区间为 1.81 至 2.33 个百分点。</p></div>'+
- '<div><h2>视觉投影的低秩更新</h2><p>冻结 CLIP 编码器，使用 1,458 张训练图。每项重复三次，报告测试 Macro-F1 均值与标准差。</p>'+
- table(['秩','参数量','均值','标准差 / 百分点'],[2,4,8,16].map(r=>[r,(1280*r).toLocaleString('en'),pct(summary.ablation['rank'+r][1]),(summary.ablation['rank'+r][2]*100).toFixed(2)]))+
- '<p>秩为 8 时，三次均值是 95.68%。样本分析使用其中固定种子 42 的模型。</p></div></section>'
- $('lab').insertAdjacentHTML('beforeend','<section id="trials"></section>')
- renderMatrix();stressChart();trialChart()
-}
-function trialChart(metric=0){
- const {trials}=experiment,col=metric?5:4,key=metric?'acc':'macro',d=overlap['target_minus_other_delta_'+key]
- const pp=x=>(100*x).toFixed(2)
- const pos=v=>45+(0.06-v)*2000
- const size=1000/trials.length
- $('trials').innerHTML='<div class="headrow"><h2>同源增幅差的分布</h2><div class="chips">'+buttons(['Macro-F1','准确率'],'trial',metric)+'</div></div>'+
-  '<p>每根柱对应一次独立抽样，按增幅差排序。纵轴为目标组增幅减去其余组增幅，单位为百分点。'+d.positive+' 次差值为正。</p>'+
-  '<div class="scroll"><svg class="dist" viewBox="0 0 1090 255" role="img" aria-label="一百次配对实验的增幅差排序图">'+
-   group([-.04,-.02,0,.02,.04,.06],v=>'<path d="M50 '+pos(v)+'h1000" stroke="'+(v===0?'#607066':'#d7dcd8')+'"/><text x="38" y="'+(pos(v)+4)+'" text-anchor="end">'+Math.round(100*v)+'</text>')+
-   group([...trials].sort((a,b)=>a[col]-b[col]),(t,i)=>'<rect data-seed="'+t[0]+'" x="'+(50+i*size)+'" y="'+Math.min(pos(0),pos(t[col]))+'" width="'+(size-2)+'" height="'+Math.max(.5,Math.abs(pos(t[col])-pos(0)))+'" fill="'+(t[col]>0?'#205e47':'#d55421')+'"><title>种子 '+t[0]+'，差值 '+pp(t[col])+' 个百分点</title></rect>')+
-   '<path d="M50 '+pos(d.mean)+'h1000" stroke="#162a22" stroke-dasharray="5 5"/><text x="55" y="'+(pos(d.mean)-8)+'">均值 '+pp(d.mean)+'</text></svg></div>'+
-  '<div class="headrow"><p id="trialread">悬停或点选任意柱查看对应种子与差值。</p><p>条件均值 95% 置信区间　['+d.ci95_mean.map(pp).join(', ')+'] 个百分点</p></div>'
- const show=e=>{
-  const rect=e.target.closest('[data-seed]')
-  if(!rect)return
-  const t=trials.find(x=>x[0]===+rect.dataset.seed)
-  $('trialread').textContent='种子 '+t[0]+'　目标组 '+t[1]+' 张　增幅差 '+pp(t[col])+' 个百分点'
- }
- $('trials').onpointerover=$('trials').onclick=show
-}
-
-function renderMatrix(){
- $('modelPick').innerHTML=buttons(models,'model',model)
- let cm=summary[tags[model]].test.cm
- $('matrix').innerHTML=table(['真实 / 预测','鲜苹果','鲜香蕉','鲜橙子','坏苹果','坏香蕉','坏橙子'],cm.map((r,i)=>[labels[i],...r.map((n,j)=>{
-  const share=n/r.reduce((x,y)=>x+y,0),alpha=share**.55
-  return '<button data-cell="'+i+'-'+j+'" title="'+labels[i]+' 预测为 '+labels[j]+'，共 '+n+' 张" style="background:rgba('+(i===j?'18,78,57':'215,86,20')+','+alpha+');color:'+(alpha>.65?'white':'inherit')+'">'+(normalized?(share*100).toFixed(1)+'%':n)+'</button>'
- })]),'matrix')+'<button data-act="normalize" class="under">'+(normalized?'显示原始张数':'按行归一化')+'</button>'
-}
-function stressChart(){
- const keys=['macro','recall','fpr']
- $('metricPick').innerHTML=buttons(['Macro-F1','腐坏召回率','正常误报率'],'metric',keys.indexOf(stressMetric))
- const preview=[['clean','原图'],['dim','弱光'],['bright','过亮'],['border','加框'],['spots','斑点'],['block','遮挡']]
- $('stress').innerHTML=table(['处理',...models.slice(0,3)],preview.map(([k,name])=>[name,...tags.slice(0,3).map(t=>{
-  const score=summary[t].stress[k][stressMetric]
-  return '<span class="metricval">'+pct(score)+'<i style="width:'+pct(score)+'"></i></span>'
- })]),'stress')+'<p>另对 312 张可提取浅色背景的图像换底色。微调 CLIP 的 Macro-F1 从 '+pct(experiment.bg[0][2])+' 降到 '+pct(experiment.bg[1][2])+'。模拟处理不等同于家庭实拍。</p>'
-}
 function opts(titles,selected){return group(titles,(l,i)=>'<option value="'+i+'" '+(String(i)===String(selected)?'selected':'')+'>'+l+'</option>')}
 function archive(){
  $('archive').innerHTML=intro('预测档案','按模型筛查测试集中的漏报与误报。带下划线的样本编号可打开图像和分数。','<button data-act="archiveExport" class="light">导出筛选结果 ↓</button>')+
@@ -220,73 +165,258 @@ function renderList(){
   return [examples[i]?'<button class="under" data-sample="'+i+'">'+pad(i)+' ↗</button>':pad(i),labels[r[1]],...r.slice(2).map(z=>'<span class="'+(z!==r[1]?'warn':'')+'">'+labels[z]+'</span>'),'<small title="'+escapeHTML(r[0])+'">'+escapeHTML(r[0].split('/').pop())+'</small>']
  }), 'filetable')
 }
-function saveStock(next,event){
- next.log.unshift(new Date().toLocaleString('zh-CN')+'　'+event);next.log=next.log.slice(0,100)
- try{localStorage.setItem('fresh.v1',JSON.stringify(next));stock=next;counter();basket();return true}catch{notify('浏览器无法保存，检查站点存储权限或剩余空间。');return false}
+
+const varieties=['苹果','香蕉','橙子'],photos=[31,426,807,1222,1769,2296],locations=['果盘','冰箱','餐桌','其他']
+const day=d=>new Date(d.valueOf()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)
+const dateString=(ago=0)=>day(new Date(Date.now()-ago*86400000))
+const review=o=>o.id>=3||o.flag||!!(o.due&&o.due<=dateString())
+const sum=rows=>rows.reduce((s,o)=>s+o.n,0)
+const nameOf=o=>varieties[o.id%3]
+const stateOf=o=>o.id>=3?'外观异常':o.flag?'待复查':o.due&&o.due<=dateString()?'复查日已到':'外观正常'
+const thumbnail=o=>/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(o.src)?o.src:pics(photos[o.id])
+const online=!window.FRESH_STATIC
+let demo=false,scopeBy='fruit',slice=null,onlyReview=false,oldest=false,undo=[],target=null,action='add',storeBase=''
+function clearBatch(){
+ if(batch.includes(current)){current=sample(2326);variant='clean';$('selection').replaceChildren()}
+ for(const file of batch){URL.revokeObjectURL(file.url);for(const k in modes)if(file[k]?.url)URL.revokeObjectURL(file[k].url)}
+ batch=[];batchView()
 }
-function counter(){$('count').textContent=stock.items.reduce((s,x)=>s+x.n,0)}
-function entry(){
- const item=current,p=top1(item.clean.scores[2])
- modal('<h2>核对入库</h2><div class="inspect"><img alt="" src="'+item.url+'"><div><h3>'+labels[p]+'</h3><p>微调 CLIP 预测</p></div></div><form id="add"><label>人工确认标签<select id="label">'+opts(labels,p)+'</select></label><label>数量（件）<input id="qty" type="number" min="1" max="999" value="1" required></label><label>存放位置<input type="text" id="place" placeholder="可选" maxlength="40"></label><p>记录保存在当前浏览器，含原图缩略图，不会改变模型预测。</p><button class="solid" id="confirm">确认入库</button></form>')
+function switchDemo(){
+ if(busy)return notify('请等待照片处理完成。')
+ if(!demo){
+  stock={items:[[0,4,'冰箱',2],[1,3,'餐桌',1],[2,5,'果盘',3],[3,1,'果盘',4]].map(([id,n,place,d])=>({id,n,place,date:dateString(d),name:'示例果篮'})),log:[],events:[]}
+ }else stock=readStore()
+ clearBatch();demo=!demo;undo=[];clearFilter();basket();historyView();location.hash='home'
+}
+function clearFilter(){slice=null;onlyReview=false;scopeBy='fruit'}
+function totalText(n){return n?'<b>'+n+'</b> 件':'暂无库存'}
+function save(next,event,delta=0){
+ const when=new Date()
+ next.log.unshift(when.toLocaleString('zh-CN')+'　'+event);next.log=next.log.slice(0,100)
+ next.events=[{day:day(when),delta},...(next.events||[])].slice(0,100)
+ if(!persist(next))return false
+ undo.unshift(stock);undo=undo.slice(0,12);stock=next
+ if(!$('scan').hidden&&batch.includes(current)){current.saved=true;batchView()}
+ clearFilter();basket();historyView();target=null
+ if($('modal').open)$('modal').close()
+ location.hash='home';notify(event+'　已更新');return true
+}
+function persist(next){
+ if(demo)return true
+ try{localStorage.setItem('fresh.v1',JSON.stringify(next));return true}
+ catch{notify('未能保存。请检查浏览器的存储空间或权限。');return false}
+}
+function revert(){
+ const previous=undo[0]
+ if(!previous||!persist(previous))return
+ undo.shift();stock=previous;clearFilter();basket();historyView();notify('已撤销最近一次变更')
+}
+window.addEventListener('storage',e=>{if(!demo&&e.key==='fresh.v1'){
+ stock=readStore();undo=[];clearFilter();if($('modal').open)$('modal').close()
+ basket();historyView();location.hash='home';notify('另一页面更新了库存，请重新核对。')
+}})
+function basket(){
+ const all=stock.items,counts=sum(all),flagged=sum(all.filter(review))
+ const next=batch.find(o=>!o.saved)
+ $('continueBatch')?.remove()
+ if(batch.length>1&&next)$('hero').insertAdjacentHTML('afterend','<div id="continueBatch" class="batchline"><b>本批还有 '+batch.filter(o=>!o.saved).length+' 张照片未核对</b><div class="actions"><button data-act="discard">结束本批</button><button class="solid" data-act="resume">继续核对 ↗</button></div></div>')
+ $('today').textContent=new Date().toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'long'})
+ $('homebrief').innerHTML=counts?'现有 '+totalText(counts)+' 水果，'+(flagged?'<button class="under" data-act="goReview">'+flagged+' 件待复查</button>。':'暂无待复查记录。'):'拍下苹果、香蕉或橙子，核对外观和数量。'
+ $('demoInfo').hidden=!demo;$('demo').textContent=demo?'退出示例果篮':'体验示例果篮 ↗'
+ $('overview').innerHTML='<div class="headrow"><h2>库存分布</h2><div class="switcher"><button class="'+active(scopeBy==='fruit')+'" data-group="fruit">品种</button><button class="'+active(scopeBy==='place')+'" data-group="place">位置</button></div></div><div id="distribution"></div>'
+ const names=scopeBy==='fruit'?varieties:[...new Set(all.map(o=>o.place||'未注明'))]
+ if(!names.length)names.push(...locations.slice(0,3))
+ const colors=scopeBy==='fruit'?['#d54a37','#eac04a','#ef8c25']:['#29624c','#7ca159','#b8924d','#7a8375','#51a899']
+ const sizes=names.map(k=>sum(all.filter(o=>(scopeBy==='fruit'?nameOf(o):(o.place||'未注明'))===k)))
+ const total=counts||1;let cursor=0
+ $('distribution').innerHTML='<div class="pie"><svg viewBox="0 0 220 220" role="img" aria-label="库存占比"><circle fill="none" stroke="#e5e3d9" stroke-width="28" r="91" cx="110" cy="110"/>'+
+ group(sizes,(size,i)=>{
+  const angle=360*cursor/total,width=100*size/total;cursor+=size
+  return size?'<circle data-slice="'+i+'" stroke="'+colors[i%colors.length]+'" fill="none" stroke-width="'+(slice===names[i]?34:28)+'" r="91" cx="110" cy="110" transform="rotate('+(angle-90)+' 110 110)" pathLength="100" stroke-dasharray="'+(width-(size===total?0:Math.min(.55,width*.15)))+' 100" opacity="'+(slice===null||slice===names[i]?1:.28)+'"/>':''
+ })+'</svg><button data-act="all" aria-label="显示全部"><strong>'+(slice===null?counts:sizes[names.indexOf(slice)]||0)+'</strong><span>'+escapeHTML(slice??'总计')+' · 件</span></button></div>'+
+ '<div class="legend">'+group(sizes,(v,i)=>'<button data-slice="'+i+'" class="'+active(slice===names[i])+'" title="'+escapeHTML(names[i])+'"><i style="background:'+colors[i%colors.length]+'"></i><span>'+escapeHTML(names[i])+'</span><b>'+v+' 件</b><small>'+Math.round(v/total*100)+'%</small></button>')+'</div>'
+ $('distribution').querySelectorAll('[data-slice]').forEach(b=>b.onclick=()=>{slice=slice===names[+b.dataset.slice]?null:names[+b.dataset.slice];onlyReview=false;basket()})
+ let rows=all.map((o,i)=>[o,i]).filter(([o])=>!onlyReview||review(o)).filter(([o])=>!slice||(scopeBy==='fruit'?nameOf(o):(o.place||'未注明'))===slice)
+ if(oldest)rows.reverse()
+ const list=group(rows,([o,i])=>'<div class="item"><button data-edit="'+i+'" class="lot"><img src="'+thumbnail(o)+'" alt=""><span><b>'+nameOf(o)+'　'+o.n+' 件</b><small>'+escapeHTML(o.place||'未注明')+'　'+escapeHTML(o.date)+'</small></span></button><span class="'+(review(o)?'flag':'ok')+'">'+stateOf(o)+'</span><button class="quiet" data-edit="'+i+'">复查</button><button class="quiet" data-out="'+i+'">取出</button></div>')
+ $('inventory').innerHTML='<div class="headrow"><h2>库存明细</h2><div class="switcher"><button data-act="all" class="'+active(!slice&&!onlyReview)+'">全部 '+all.length+' 批</button><button data-act="review" class="'+active(onlyReview)+'">待复查 '+all.filter(review).length+' 批</button></div></div>'+
+ (slice?'<button class="dismiss" data-act="all">'+escapeHTML(slice)+'　×</button>':'')+
+ (list||(!all.length?'<div class="empty"><p>果篮还是空的。选一种水果，手动记下第一批。</p><div>'+group(varieties,(n,i)=>'<button data-add="'+i+'"><img alt="" src="'+pics(photos[i])+'">'+n+' ＋</button>')+'</div></div>':'<p class="nothing">此筛选下暂无批次。</p>'))+
+ (all.length?'<div class="footrow"><button data-act="sort">'+(oldest?'按最早入库 ↑':'按最近入库 ↓')+'</button><button data-act="undo" '+(undo.length?'':'disabled')+'>撤销上一步</button><a href="#history">查看记录 ↗</a></div>':'')
+ $('how').innerHTML='<div><h2>照片识别</h2><p>每张照片放一种水果。先看识别建议，再确认品种、外观和数量。记录有异常的水果会列入待复查。</p><button data-act="samples" class="under">浏览 30 张样图 ↗</button></div>'+
+ group([31,1769,2326],(n,i)=>'<button class="trial" data-sample="'+n+'"><img src="'+pics(n)+'" alt=""><span>'+['苹果','带斑香蕉','异常橙子'][i]+' ↗</span></button>')
+}
+function historyView(){
+ const days=Array.from({length:7},(_,i)=>dateString(6-i)),series=days.map(d=>{const ev=(stock.events||[]).filter(r=>r.day===d);return [1,-1].map(t=>ev.reduce((s,r)=>s+Math.max(t*r.delta,0),0))})
+ const limit=Math.max(1,...series.flat())
+ $('history').innerHTML=intro('出入记录',demo?'当前为示例果篮，退出后恢复个人记录。':'本浏览器最近 100 次变更。撤销仅在当前页面会话有效。','<div class="actions"><button class="light" data-act="undo" '+(undo.length?'':'disabled')+'>撤销上一步</button><button class="solid" data-act="stockExport">导出库存</button></div>')+
+ '<div class="historyPanel"><div><div class="headrow"><h2>近七天数量变化</h2><span>件</span></div><div class="flow">'+group(days,(d,i)=>'<div><div>'+group(series[i],(v,j)=>'<span class="p'+j+'" style="height:'+Math.max(1,v/limit*100)+'%"><b>'+v+'</b></span>')+'</div><small>'+d.slice(5).replace('-','/')+'</small></div>')+'</div><div class="flowkey"><i></i>入库<i></i>取出</div><p>按确认数量的增减统计。演示期初库存、仅修改外观和旧版记录不计入增减量。</p></div><div><div class="headrow"><h2>变更明细</h2><button class="under" data-act="logExport">导出明细 ↓</button></div>'+
+ (group(stock.log,v=>'<div class="event">'+escapeHTML(v)+'</div>')||'<p class="nothing">暂无变更记录。</p>')+'</div></div>'
+}
+function samples(){
+ modal('<h2>试用照片</h2><p>点击查看预存识别结果。确认后才会写入当前果篮。</p><div class="samples">'+group(catalogue,n=>'<button data-sample="'+n+'"><img src="'+pics(n)+'" alt=""><span>'+labels[examples[n].label]+'</span></button>')+'</div>')
+}
+function displayPrediction(k){
+ const r=current[k].scores[2],p=top1(r)
+ $('resultTitle').textContent='鲜知建议'
+ $('report').innerHTML='<div class="suggestion"><b>'+varieties[p%3]+'</b><span class="'+(p>=3?'flag':'ok')+'">'+(p>=3?'疑似腐坏':'外观正常')+'</span><small>CLIP + LoRA　'+pct(r[p])+'</small></div><p>'+(current.id?'公开样图，标注为“'+labels[current.label]+'”。':'仅对照可见表面。')+(k==='clean'?'请按实物修正下面的记录。':'当前显示模拟变化后的判断。')+'</p>'
+ if(k!=='clean'){
+  $('selection').innerHTML='<div class="resultExperiment">'+$('compare').innerHTML+'</div><button class="solid" data-filter="clean">返回原图并核对</button>';return
+ }
+ action=target!==null?'review':'add'
+ $('selection').innerHTML='<div class="operation">'+buttons(['入库','取出','复查'],'operation',['add','out','review'].indexOf(action))+'</div><div id="formPane"></div>'
+ formPane()
+}
+function formPane(){
+ let p=top1(current.clean.scores[2]),host=$('formPane')
+ $('selection').querySelectorAll('[data-operation]').forEach((b,i)=>{b.classList.toggle('on',['add','out','review'][i]===action);b.disabled=i>0&&!stock.items.length})
+ if(action==='add'){renderFields(host,{id:p,n:1,place:'果盘'},null,current);return}
+ const suggested=stock.items.findIndex(o=>o.id%3===p%3)
+ if(target===null||!stock.items[target])target=Math.max(0,suggested)
+ host.innerHTML='<label>选择库存批次<select id="sourceLot">'+opts(stock.items.map(o=>escapeHTML(nameOf(o)+' · '+o.n+' 件 · '+(o.place||'未注明')+' · '+o.date)),target)+'</select></label><div id="lotForm"></div>'
+ $('sourceLot').onchange=()=>{target=+$('sourceLot').value;formPane()}
+ const existing=stock.items[target]
+ if(existing.id%3!==p%3)$('lotForm').insertAdjacentHTML('beforebegin','<p class="warn">所选批次品种与识别结果不同，请核对。</p>')
+ if(action==='out')outFields($('lotForm'),target)
+ else renderFields($('lotForm'),{...existing,id:p%3===existing.id%3?p:existing.id,flag:false,due:''},target,current)
+}
+const amount=(n,max=999)=>'<div class="quantity"><button type="button" data-step="-1" aria-label="减少数量">−</button><input type="number" id="qty" required min="1" max="'+max+'" value="'+n+'"><button type="button" data-step="1" aria-label="增加数量">＋</button></div>'
+function renderFields(host,o,index,item){
+ const update=index!==null,origin=stock
+ host.innerHTML='<form id="add"><div class="formline"><label>品种<select id="kindFruit">'+opts(varieties,o.id%3)+'</select></label><label>外观<select id="condition">'+opts(['外观正常','有明显异常','暂不确定'],o.id>=3?1:o.flag?2:0)+'</select></label></div><div class="formline"><div><label for="qty">数量（件）</label>'+amount(o.n)+'</div><label>存放位置<input type="text" id="place" list="places" maxlength="40" value="'+escapeHTML(o.place||'')+'" placeholder="例如冰箱"><datalist id="places">'+group(locations,k=>'<option value="'+k+'">')+'</datalist></label></div><label class="due">下次复查（可选）<input type="date" id="due" value="'+escapeHTML(o.due||'')+'"></label><button class="solid" id="confirm">'+(update?'保存复查记录':'确认入库')+'</button></form>'
  $('add').onsubmit=async e=>{
-  e.preventDefault();$('confirm').disabled=true
-  const id=+$('label').value,n=+$('qty').value,place=$('place').value.trim()
-  const im=new Image();im.src=item.url;await im.decode()
-  const c=document.createElement('canvas'),k=128/Math.max(im.width,im.height);c.width=Math.max(1,im.width*k);c.height=Math.max(1,im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height)
-  const next=structuredClone(stock);next.items.unshift({id,n,place,src:c.toDataURL('image/jpeg',.8),date:new Date().toLocaleDateString('zh-CN'),pred:p,name:item.name})
-  if(saveStock(next,labels[id]+'　入库 '+n+' 件')){$('modal').close();location.hash='stock'}
-  else {$('modal').close()}
+  e.preventDefault()
+  if(origin!==stock)return notify('库存已变更，请重试。')
+  $('confirm').disabled=true
+  const c=+$('condition').value,id=+$('kindFruit').value+(c===1?3:0),n=+$('qty').value
+  const record={...o,id,n,flag:c===2,place:$('place').value.trim(),due:$('due').value,date:update?o.date:dateString(),checked:dateString()}
+  if(item){
+   const im=new Image();im.src=item.url;await im.decode()
+   const canvas=document.createElement('canvas'),k=160/Math.max(im.width,im.height);canvas.width=Math.max(1,im.width*k);canvas.height=Math.max(1,im.height*k)
+   canvas.getContext('2d').drawImage(im,0,0,canvas.width,canvas.height)
+   record.src=canvas.toDataURL('image/jpeg',.82);record.pred=top1(item.clean.scores[2]);record.name=item.name
+  }
+  if(origin!==stock)return
+  const next=structuredClone(stock)
+  if(update)next.items[index]=record;else next.items.unshift(record)
+  const event=(update?'复查 ':'入库 ')+nameOf(record)+' '+(update&&o.n!==n?o.n+' → ':'')+n+' 件 · '+stateOf(record)
+  if(!save(next,event,n-(update?o.n:0))){$('confirm').disabled=false;if($('modal').open)$('modal').close()}
  }
 }
-function basket(){
- $('stock').innerHTML=intro('库存记录','每次人工确认形成一个批次。只在当前浏览器保存，最多保留 100 条变更记录。','<button data-act="stockExport" class="light">导出库存 CSV ↓</button>')+
- '<div class="stats">'+group(['苹果','香蕉','橙子'],(s,i)=>'<span>'+s+'<b>'+stock.items.filter(x=>x.id%3===i).reduce((a,x)=>a+x.n,0)+'</b> 件</span>')+'</div>'+
- (stock.items.length?table(['入库日','原图','模型标签','人工确认','位置','数量（件）','操作'],stock.items.map((o,i)=>[escapeHTML(o.date),'<img class="thumb" alt="" src="'+(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(o.src)?o.src:'')+'">',labels[o.pred]||'—',labels[o.id],escapeHTML(o.place||'—'),'<div class="pickers"><button aria-label="取出一件" data-change="'+i+'/-1">−</button>'+o.n+'<button aria-label="增加一件" data-change="'+i+'/1">＋</button></div>','<button data-change="'+i+'/0" class="warn">移除</button>'])):'<p>当前无记录。<a class="under" href="#home">打开样本分析</a>，核对原图后可入库。</p>')+
- '<h3>最近变更</h3>'+group(stock.log,v=>'<p>'+escapeHTML(v)+'</p>')
+function manage(i){
+ const o=i===null?{id:0,n:1,place:'果盘'}:stock.items[i]
+ modal('<h2>'+(i===null?'手动入库':'复查库存')+'</h2>'+(i===null?'':'<div class="inspect"><img src="'+thumbnail(o)+'" alt=""><div><h3>'+nameOf(o)+' · '+o.n+' 件</h3><p>入库 '+escapeHTML(o.date)+'<br>上次核对 '+escapeHTML(o.checked||o.date)+'</p></div></div><button class="under" data-review="'+i+'">用新照片复查 ↗</button>')+'<div id="manual"></div>')
+ renderFields($('manual'),o,i,null)
 }
-function adjust(data){
- const [i,delta]=data.split('/').map(Number),next=structuredClone(stock),o=next.items[i],d=delta||-o.n
- modal('<h2>确认'+(d>0?'增加':'取出')+' '+Math.abs(d)+' 件'+labels[o.id]+'？</h2><p>变更后本批次剩余 '+(o.n+d)+' 件。</p><div class="actions"><button data-act="close" class="light">取消</button><button class="solid" id="confirm">确认变更</button></div>')
- $('confirm').onclick=()=>{o.n+=d;if(!o.n)next.items.splice(i,1);saveStock(next,labels[o.id]+'　'+(d>0?'增加 ':'取出 ')+Math.abs(d)+' 件');$('modal').close()}
+function outFields(host,i){
+ const o=stock.items[i],origin=stock
+ host.innerHTML='<form id="take"><div class="formline"><div><label for="qty">取出数量</label>'+amount(1,o.n)+'</div><div><button type="button" class="under" id="takeAll">全部取出</button><p id="leftCount"></p></div></div><button class="solid" id="confirm">确认取出</button></form>'
+ $('qty').oninput=()=>$('leftCount').textContent='本批次将剩余 '+Math.max(0,o.n-+$('qty').value)+' 件'
+ $('takeAll').onclick=()=>{$('qty').value=o.n;$('qty').oninput()};$('qty').oninput()
+ $('take').onsubmit=e=>{
+  e.preventDefault();if(stock!==origin)return notify('库存已变更，请重试。')
+  const n=+$('qty').value,next=structuredClone(stock)
+  next.items[i].n-=n;if(!next.items[i].n)next.items.splice(i,1)
+  save(next,'取出 '+nameOf(o)+' '+n+' 件 · 剩余 '+(o.n-n)+' 件',-n)
+ }
 }
-
+function take(i){
+ const o=stock.items[i]
+ modal('<h2>取出水果</h2><div class="inspect"><img src="'+thumbnail(o)+'" alt=""><div><h3>'+nameOf(o)+' · '+o.n+' 件</h3><p>'+escapeHTML(o.place||'未注明')+'　'+stateOf(o)+'</p></div></div><div id="takeForm"></div>')
+ outFields($('takeForm'),i)
+}
+function goScan(){
+ if($('modal').open)$('modal').close()
+ $('toast').hidden=true
+ if(location.hash==='#scan')navigate();else location.hash='scan'
+}
+function requestImage(){
+ if(!online)return samples()
+ modal('<h2>添加照片</h2><p>拍苹果、香蕉或橙子。每张图只拍一个品种，最多同时选 12 张，单张不超过 12 MB。</p><div class="actions"><button class="solid" data-act="snap">打开相机</button><button class="light" data-act="choose">选择照片</button></div><p>'+(window.freshPredict?'浏览器本地识别。第一次使用需下载模型，可能要等一会儿。':'使用当前站点的推理服务识别。')+'</p>')
+}
+let feed
+function closeFeed(){feed?.getTracks().forEach(track=>track.stop());feed=null}
+$('modal').addEventListener('close',()=>{closeFeed();if(!$('modal').open)$('detail').replaceChildren()})
+async function snap(){
+ if(!navigator.mediaDevices?.getUserMedia||/Android|iPhone|iPad/.test(navigator.userAgent)){$('modal').close();$('camera').click();return}
+ $('detail').innerHTML='<h2>拍照</h2><video id="live" muted playsinline autoplay></video><p>请允许浏览器使用相机。</p><div class="actions"><button class="solid" id="shutter" disabled>拍下照片</button><button class="light" data-act="choose">改选文件</button></div>'
+ const vid=$('live')
+ try{
+  let stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false})
+  if(!$('modal').open||$('live')!==vid){stream.getTracks().forEach(t=>t.stop());return}
+  feed=stream;vid.srcObject=feed;await vid.play()
+  if(!$('modal').open||$('live')!==vid)return
+  $('shutter').disabled=false;vid.nextSibling.textContent='让水果完整入镜。'
+  $('shutter').onclick=()=>{
+   const c=document.createElement('canvas');c.width=vid.videoWidth;c.height=vid.videoHeight;c.getContext('2d').drawImage(vid,0,0)
+   $('modal').close()
+   c.toBlob(b=>upload([new File([b],'相机照片.jpg',{type:'image/jpeg'})]),'image/jpeg',.95)
+  }
+ }catch{if($('live')===vid)vid.nextSibling.textContent='无法打开相机，请检查权限，或直接选择照片。'}
+}
+$('camera').onchange=$('file').onchange
+function inspectSampleImpl(n){
+ if(!examples[n])return
+ batchView();selectItem(sample(+n));goScan()
+}
+window.inspectSample=n=>{target=null;inspectSampleImpl(n)}
+window.openArchive=({model:m=2,truth='',pred=''})=>{
+ model=+m;scope={truth:String(truth),pred:String(pred),q:'',kind:''};page=0;location.hash='archive'
+}
 const actions={
- about,entry,close:()=>$('modal').close(),upload:()=>$('file').click(),
+ resume:()=>{let n=batch.find(o=>!o.saved);if(n){target=null;selectItem(n);batchView();goScan()}},
+ discard:()=>{
+  modal('<h2>结束这批识别？</h2><p>尚未核对的临时照片将被移除，已经确认的库存不会改变。</p><div class="actions"><button class="light" data-act="close">取消</button><button class="solid" id="discardConfirm">结束本批</button></div>')
+  $('discardConfirm').onclick=()=>{$('modal').close();clearBatch();basket()}
+ },
+ about,close:()=>$('modal').close(),upload:()=>{if(!$('home').hidden)target=null;requestImage()},
+ choose:()=>{$('modal').close();$('file').click()},snap,back:()=>location.hash='home',
+ manual:()=>manage(null),demo:switchDemo,samples:()=>{if(!$('home').hidden)target=null;samples()},
+ all:()=>{slice=null;onlyReview=false;basket()},review:()=>{onlyReview=true;slice=null;basket()},
+ goReview:()=>{actions.review();$('inventory').scrollIntoView({block:'center',behavior:'smooth'})},
+ sort:()=>{oldest=!oldest;basket()},undo:revert,
  zoom:()=>modal('<img class="zoom" alt="放大图" src="'+(view==='heat'?current[variant].heat:current[variant].url||current.url)+'">'),
  prev:()=>$('strip').scrollBy({left:-$('strip').clientWidth*.85,behavior:'smooth'}),
  next:()=>$('strip').scrollBy({left:$('strip').clientWidth*.85,behavior:'smooth'}),
  export:()=>exportScores([current],variant),batchExport:()=>exportScores(batch,'clean'),
- normalize:()=>{normalized=!normalized;renderMatrix()},
  reset:()=>{scope={truth:'',pred:'',kind:'',q:''};page=0;archive()},
- stockExport:()=>csv('stock',[['日期','来源','预测','确认','数量','位置'],...stock.items.map(x=>[x.date,x.name||'',labels[x.pred]||'',labels[x.id],x.n,x.place||''])]),
- downloadLab:()=>csv('metrics',[['模型','Macro-F1','准确率','腐坏召回率','正常误报率'],...tags.map((t,i)=>[models[i],...['macro','acc','recall','fpr'].map(k=>summary[t].test[k])])]),
+ stockExport:()=>csv('stock',[['日期','来源','预测','人工确认品种','外观','数量','位置','复查日'],...stock.items.map(x=>[x.date,x.name||'手动',labels[x.pred]||'',nameOf(x),stateOf(x),x.n,x.place||'',x.due||''])]),
+ logExport:()=>csv('history',[['变更记录'],...stock.log.map(x=>[x])]),
  archiveExport:()=>csv('predictions',[['编号','文件名','标注',...models],...filtered.map(i=>[pad(i),records[i][0],...records[i].slice(1).map(x=>labels[x])])])
 }
 document.addEventListener('click',e=>{
- const b=e.target.closest('button');if(!b)return
+ const b=e.target.closest('button');if(!b||b.closest('#lab'))return
  const d=b.dataset
- if(d.act)actions[d.act]()
- if(d.sample){selectItem(sample(+d.sample));if(location.hash!=='#home')location.hash='home';if(innerWidth<881)$('drop').scrollIntoView({behavior:'smooth',block:'start'})}
- if(d.batch){selectItem(batch[+d.batch]);if(innerWidth<881)$('drop').scrollIntoView({behavior:'smooth',block:'start'})}
+ if(d.act)actions[d.act]?.()
+ if(d.sample){if(!b.closest('#modal'))target=null;inspectSampleImpl(d.sample)}
+ if(d.batch){selectItem(batch[+d.batch]);$('drop').scrollIntoView({behavior:'smooth',block:'start'})}
  if(d.view)changeView(d.view)
- if(d.filter)tweak(d.filter)
- if(d.trial)trialChart(+d.trial)
- if(d.model){model=+d.model;renderMatrix()}
- if(d.metric){stressMetric=['macro','recall','fpr'][+d.metric];stressChart()}
- if(d.cell){let [truth,pred]=d.cell.split('-');scope={truth,pred,q:'',kind:''};page=0;location.hash='archive'}
+ if(d.filter){tweak(d.filter);$('drop').scrollIntoView({behavior:'smooth',block:'start'})}
  if(d.page){page+=+d.page;renderList()}
- if(d.change)adjust(d.change)
+ if(d.group){scopeBy=d.group;slice=null;onlyReview=false;basket()}
+ if(d.operation){action=['add','out','review'][+d.operation];formPane()}
+ if(d.edit)manage(+d.edit)
+ if(d.out)take(+d.out)
+ if(d.review){target=+d.review;requestImage()}
+ if(d.add){manage(null);$('kindFruit').value=d.add}
+ if(d.step){if(+d.step===1)$('qty').stepUp();else $('qty').stepDown();$('qty').dispatchEvent(new Event('input'))}
 })
 function navigate(){
- let h=location.hash.slice(1),route=['stock','archive','lab'].includes(h)?h:'home'
+ const id=location.hash.slice(1),route=['scan','history','archive','lab'].includes(id)?id:'home'
  document.querySelectorAll('main').forEach(m=>m.hidden=m.id!==route)
- document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.hash==='#'+route))
- if(route==='stock')basket()
- if(route==='lab')lab()
+ document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.hash==='#'+(route==='scan'?'home':route)))
+ if(route!=='scan')$('selection').replaceChildren();else if(!$('selection').children.length)show('clean')
+ if(route==='home'){target=null;basket()}
+ if(route==='history')historyView()
+ if(route==='lab')window.showStudy?.()
  if(route==='archive')archive()
- window.scrollTo(0,0)
+ if(route==='scan')$('subhead').textContent=(demo?'示例果篮。':'')+'确认品种、外观和数量后再保存。'
+ window.scrollTo(0,0);requestAnimationFrame(()=>window.scrollTo(0,0))
 }
-if(window.FRESH_STATIC){$('upload').hidden=true;$('subhead').textContent='公开测试样本演示，使用已保存的模型输出。每张图对应一种水果。'}
-else if(window.freshPredict)$('subhead').textContent='浏览器本地推理。首次导入需下载约 100 MB 模型，图片不离开设备。'
-else $('subhead').textContent='苹果、香蕉、橙子六分类。每批可导入 12 张，支持拖放 JPG、PNG、WebP。'
-window.onhashchange=navigate;selectItem(sample(2296));strip();counter();navigate()
+if(!online){
+ $('upload').textContent='选一张样图'
+ document.querySelectorAll('[data-online]').forEach(x=>x.hidden=true)
+ $('shortcuts').firstElementChild.hidden=true;$('shortcuts').querySelector('span').hidden=true
+}
+window.onhashchange=navigate
+selectItem(sample(2326));strip();basket();navigate()

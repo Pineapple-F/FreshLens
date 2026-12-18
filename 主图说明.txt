@@ -1,2 +1,4 @@
 内置图像生成工具，仅用于封面静物，未用于实验。
 Photographic artwork for a premium independent Chinese produce journal. Landscape 4:3 still life, a single spectacular ripe deep red apple leaning beside two gently curved yellow bananas and a whole vibrant orange with a stem and dark green citrus leaves, foreground one orange half cut across showing juicy flesh. Bare pale butter yellow seamless studio backdrop and tabletop, low angle warm direct afternoon sunlight from upper left, strong sharply defined elongated shadows, analog film texture, intensely detailed realistic pores and small natural imperfections, fashion editorial art direction, bold, joyful, tactile minimalist. Fruit arranged compactly centred like a Cézanne still life, fills 80 percent of frame, balanced margins on all edges. No text, no stickers, no hands, no graphics, no dishes.
+
+static/basket.jpg 是为网站和汇报生成的果篮静物横幅，仅供展示，未作为训练或评测样本。

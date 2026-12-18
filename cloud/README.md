@@ -34,3 +34,7 @@ python cloud/parity.py cloud/weights/q.onnx /path/to/dataset
 最后一步是可选的量化一致性核验，输入数据集与训练相同。模型以 4 MiB 分片传送。脚本使用固定的 26 片网络与 3 片运行时，变更架构或依赖后按实际大小同步调整 build.py 和 browser.js。模型推理在浏览器完成。网络只提供静态资源，设备内存不足时可改用 Python 推理或离线样例。
 
 框架许可证与来源见 dist 下的 ONNX-LICENSE.txt、CLIP-LICENSE.txt，ONNX Runtime Web 版本为 1.22.0。模型来源见主 README。
+
+## 单文件样例版
+
+在源码根目录运行 `python cloud/offline.py offline.html` 即可生成单文件网页。文件中包含已保存的样例与交互实验，不含上传新图的推理模型。若浏览器禁止本地文件保存数据，改用上面的本机服务。

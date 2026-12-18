@@ -19,7 +19,10 @@ gh release download v1.0.0 -R Pineapple-F/FreshLens -p model.safetensors -D mode
 - 完整课程包还包含「鲜知-离线体验.html」。用浏览器打开文件，30 张样例和 150 组单图扰动调用已经保存的本机实测输出。无需网络，不能预测新图。
 - 使用本机模型时，解压后在 Mac 运行「启动鲜知.command」，Windows 安装 Python 3.11 后运行「启动鲜知.bat」。首次创建环境需要联网安装依赖，安装完成后推理不再需要网络。Windows 脚本未在 Windows 实机测试。若系统限制双击脚本，请在本目录使用下列命令。
 - 网页地址为 http://127.0.0.1:8765/ ，按 Ctrl+C 停止。端口占用时先检查已有服务，也可在终端指定 PORT。服务只监听本机。模型约 187 MB，不需要 API 密钥。首张图需等待权重加载。
-- 首页选择测试图，点“对照”拖动 Grad-CAM 分界线，点击弱光观察类别分数变化。模型评测中点击混淆矩阵的 46，进入筛选后的错误档案，点击 1168 复核该图。上传网络图片后可以核对入库，再尝试取出和导出。
+- 从「我的果篮」打开「体验示例果篮」，试着按位置筛选、取出或复查。示例库存独立于个人记录，退出或刷新后不保留试用变更。直接点「试用样图」选择的是图片，若处于个人果篮，保存后会写入个人记录。
+- 试用 [橙子 2326](https://freshlens-vision.pages.dev/#scan)，核对有明显异常，填 3 件、冰箱，确认后取出 1 件。进入「出入记录」检查余量。数量、位置、复查日均来自人工输入，单张图无法判定整批状态。保存时同步记录拍摄缩略图，复查可换照片。最近 100 条操作在浏览器内保存，当前会话最多保留 12 步撤销。支持导出库存和操作明细。
+- 「模型评测」可切换三种对照，在漏报数下核对纠正和新增的错误。点击混淆矩阵中腐坏苹果被判成新鲜苹果的 46 张，进入预测档案。拍摄条件页逐项对照弱光、曝光、遮挡和其他扰动。同源泄漏和低秩适配页提供配对实验和秩扫描。
+- 手机通过「拍照或选图」调用相机或相册。桌面浏览器需要网站相机权限，拒绝后仍可选文件。单批最多选 12 张。云端照片推理在当前设备运行，库存保存在浏览器，清理站点数据会清除记录。不同设备不共享库存。
 - 库存按站点保存在浏览器，离线版和本机服务数据相互独立。请在普通浏览窗口演示。用自己的图片时选 JPG、PNG、WebP，单图最多 12 MB 和 2500 万像素。手机拍摄的 HEIC 请先导出为 JPEG。窄屏布局可在桌面浏览器缩窄窗口演示。本机地址不直接提供局域网共享。
 
 ## 启动与核验
@@ -34,7 +37,7 @@ python verify.py
 python serve.py
 ```
 
-verify.py 直接读取两张 CSV，检查分组、标签、混淆矩阵和三项评测指标。它不重新训练。网页结果页读取实际上传图像，实验室页读取 results/summary.json。若更换设备，浮点精度、图像缩放或后端的差异可能改变临界预测。
+verify.py 直接读取两张 CSV，检查分组、标签、混淆矩阵和三项评测指标。它不重新训练。照片核对页对新图实时推理，评测页使用 static/paper.js 中保存的实验记录。若更换设备，浮点精度、图像缩放或后端的差异可能改变临界预测。
 
 ## 从头训练
 
@@ -66,7 +69,7 @@ features.py 缓存冻结视觉编码器的输出，缓存目录必须和数据�
 
 ## 资料
 
-基线参考 [FruitBrainAI](https://github.com/TBO22/FruitBrainAI/blob/main/Classification.py)，用 PyTorch 重写并调整输入尺寸、在线增强和验证划分。演示稿封面为生成的设计插图，见主图说明.txt。网页排版参考 [CSS Design Awards](https://www.cssdesignawards.com/) 的作品展示方式，样式在 static/style.css 中独立编写。示例图片来源与编号见 results/examples.json，背景、热力图和扰动图由本项目程序生成。公开数据与预训练权重保留各自来源的使用条件。
+基线参考 [FruitBrainAI](https://github.com/TBO22/FruitBrainAI/blob/main/Classification.py)，用 PyTorch 重写并调整输入尺寸、在线增强和验证划分。演示稿封面和首页横幅为生成的设计插图，见主图说明.txt。网页排版参考 [CSS Design Awards](https://www.cssdesignawards.com/) 的作品展示方式，样式在 static/style.css 中独立编写。示例图片来源与编号见 results/examples.json，背景、热力图和扰动图由本项目程序生成。公开数据与预训练权重保留各自来源的使用条件。
 
 ## 检查随包权重
 
@@ -76,10 +79,10 @@ features.py 缓存冻结视觉编码器的输出，缓存目录必须和数据�
 
 论文的线性探针、100 次匹配对照与八种秩的复现方法见 CONTROL_STUDY.md。全部常规分析采用按文件名分组后的保留测试集。旧的近似配对结果（summary.json 中 clean162、overlap162）没有逐一匹配增强类型，正式论文采用 control_overlap.json。论文源码同级 audit.py 另核对来源等权和决策矩阵。网页的 paper.js 内嵌了本次实测结果快照，不会随重新训练自动改写。变更数据后应先重算结果再更新快照。
 
-网页有四个路由。样本分析使用 CNN、零样本和秩 8 投影微调。模型评测和预测档案增加冻结表征的线性探针。档案有完整 2,698 条记录，其中 30 张提供图像预览。库存增减均由用户确认。单图页面顶部的编号是测试文件的零基索引。公开样例调用预先保存的模型输出，用户上传会触发实际计算。
+网页分为我的果篮、照片核对、出入记录、模型评测和预测档案。照片分析使用 CNN、零样本和秩 8 投影微调。模型评测和预测档案增加冻结表征的线性探针。档案有完整 2,698 条记录，其中 30 张提供图像预览。库存增减均由用户确认。单图页面顶部的编号是测试文件的零基索引。公开样例调用预先保存的模型输出，用户上传会触发实际计算。
 
 - 本机版调用 PyTorch 原始模型。线上版使用浏览器端的 ONNX Runtime Web。首次上传会下载约 108 MB 量化网络和约 11 MB 的运行时，之后网页内共享同一个推理会话。样例不需要下载模型。
 - ONNX 量化图依据原 CNN 的全连接权重反算最后一个卷积块的 Grad-CAM。使用部署图重新推理时，在相同 PIL 输入下相对原结果，三种分类器分别有 2、135、34 张 Top-1 发生变化，详见 results/onnx_parity.json。网页浏览器还会自行解码和缩放，故显示分数可能进一步变化。主实验和网页模型评测表统一采用原 PyTorch 结果。
-- 实测网络图片来源、文件哈希和原始 API 分数见 results/external.json。页面实际导入时先用 Canvas 缩小长边超过 960 像素的原图。公网版的三图测试见 results/cloud_smoke.json。外部图只作案例，不并入家庭实拍。课件、论文、视频可能分别展示直接 API、浏览器预处理后调用 API 的结果，三张图的首选类别一致。
-- 网页与录屏的外部来源为 Wikimedia Commons 的 Red Apple.jpg（Abhijit Tembhekar，CC BY 2.0）、Banana-Single.jpg（Evan-Amos，CC BY-SA 3.0）和 Rotten, moldy and decaying oranges.jpg（Downtowngal，公有领域）。在 FreshLens 下运行 python cloud/get_images.py 后，开着本机服务执行 python test_external.py external 即可核对。
+- 实测网络图片来源、文件哈希和原始 API 分数见 results/external.json。页面实际导入时先用 Canvas 缩小长边超过 960 像素的原图。公网版的三图测试见 results/cloud_smoke.json。外部图只作案例，不并入家庭实拍。浏览器量化版与原始模型的分数略有不同，三张图的首选类别一致。
+- 外部测试图的来源为 Wikimedia Commons 的 Red Apple.jpg（Abhijit Tembhekar，CC BY 2.0）、Banana-Single.jpg（Evan-Amos，CC BY-SA 3.0）和 Rotten, moldy and decaying oranges.jpg（Downtowngal，公有领域）。在 FreshLens 下运行 python cloud/get_images.py 后，开着本机服务执行 python test_external.py external 即可核对。
 - 云端构建和重新发布说明见 cloud/README.md。另有预构建的 Cloudflare 部署包，可直接用本地 HTTP 服务器运行，不必重新导出模型。
