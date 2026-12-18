@@ -1,5 +1,7 @@
 # 鲜知 FreshLens
 
+[在线体验](https://freshlens-vision.pages.dev/) · [模型评测](https://freshlens-vision.pages.dev/#lab) · [预测档案](https://freshlens-vision.pages.dev/#archive) · [下载模型权重](https://github.com/Pineapple-F/FreshLens/releases/tag/v1.0.0)
+
 课程选题 Pantry Lens。网页只检查苹果、香蕉、橙子的可见外观。开发和实测环境为 Apple Silicon、Python 3.11、PyTorch 2.8.0。随包附六类样例、模型和实际训练结果。
 
 ## 从 GitHub 获取模型

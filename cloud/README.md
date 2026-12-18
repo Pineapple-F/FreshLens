@@ -1,5 +1,7 @@
 # 鲜知的浏览器端推理
 
+[正式站点](https://freshlens-vision.pages.dev/) 已发布到 Cloudflare Pages。[项目源码](https://github.com/Pineapple-F/FreshLens) 需要仓库访问权限。当前通过控制台直接上传，提交代码后需要重新构建并发布才能更新在线版本。
+
 有预构建包时，解压后可在包含 dist 目录的文件夹里执行以下命令。本地服务只监听本机。用现代浏览器打开 http://127.0.0.1:8891/ 即可上传新图，首次会从本机加载模型。不要以 file 协议打开 dist/index.html。
 
 ```sh
@@ -12,7 +14,7 @@ python3 -m http.server 8891 --directory dist --bind 127.0.0.1
 
 ```sh
 npx wrangler login
-npx wrangler pages deploy dist --project-name <项目名称> --branch main
+npx wrangler pages deploy dist --project-name YOUR_PROJECT_NAME --branch main
 ```
 
 也可将 wrangler.jsonc 和 dist 放在同一目录，确认配置中的应用名称后运行 `npx wrangler deploy` 发布到 Workers。无需设置数据库或 API 密钥。
