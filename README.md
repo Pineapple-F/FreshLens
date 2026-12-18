@@ -1,0 +1,83 @@
+# 鲜知 FreshLens
+
+课程选题 Pantry Lens。网页只检查苹果、香蕉、橙子的可见外观。开发和实测环境为 Apple Silicon、Python 3.11、PyTorch 2.8.0。随包附六类样例、模型和实际训练结果。
+
+## 从 GitHub 获取模型
+
+仓库包含训练脚本、推理服务、前端、逐图预测和分类头。167 MiB 的 CLIP 视觉编码器单独分发。在克隆目录内用已登录本仓库账号的 GitHub CLI 下载，或者安装下文的 Python 依赖后执行 `python export_model.py` 从公开的 CLIP 模型重新导出。完整课程压缩包已含该文件，可直接运行。
+
+```sh
+gh release download v1.0.0 -R Pineapple-F/FreshLens -p model.safetensors -D models/vision
+```
+
+下载版 SHA-256 为 `9d8e62abc2580d317a37de831ce36ada9822eb84ad92c5b90414d773e096fb56`。
+
+## 课堂演示
+
+- 完整课程包还包含「鲜知-离线体验.html」。用浏览器打开文件，30 张样例和 150 组单图扰动调用已经保存的本机实测输出。无需网络，不能预测新图。
+- 使用本机模型时，解压后在 Mac 运行「启动鲜知.command」，Windows 安装 Python 3.11 后运行「启动鲜知.bat」。首次创建环境需要联网安装依赖，安装完成后推理不再需要网络。Windows 脚本未在 Windows 实机测试。若系统限制双击脚本，请在本目录使用下列命令。
+- 网页地址为 http://127.0.0.1:8765/ ，按 Ctrl+C 停止。端口占用时先检查已有服务，也可在终端指定 PORT。服务只监听本机。模型约 187 MB，不需要 API 密钥。首张图需等待权重加载。
+- 首页选择测试图，点“对照”拖动 Grad-CAM 分界线，点击弱光观察类别分数变化。模型评测中点击混淆矩阵的 46，进入筛选后的错误档案，点击 1168 复核该图。上传网络图片后可以核对入库，再尝试取出和导出。
+- 库存按站点保存在浏览器，离线版和本机服务数据相互独立。请在普通浏览窗口演示。用自己的图片时选 JPG、PNG、WebP，单图最多 12 MB 和 2500 万像素。手机拍摄的 HEIC 请先导出为 JPEG。窄屏布局可在桌面浏览器缩窄窗口演示。本机地址不直接提供局域网共享。
+
+## 启动与核验
+
+进入 FreshLens 目录，建议用独立的 Python 3.11 虚拟环境。Windows 激活命令为 .venv\Scripts\activate.bat，macOS/Linux 使用下面的 source 命令。
+
+```sh
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python verify.py
+python serve.py
+```
+
+verify.py 直接读取两张 CSV，检查分组、标签、混淆矩阵和三项评测指标。它不重新训练。网页结果页读取实际上传图像，实验室页读取 results/summary.json。若更换设备，浮点精度、图像缩放或后端的差异可能改变临界预测。
+
+## 从头训练
+
+先复制项目备份，训练会替换同名模型与记录。下载 [水果数据集](https://www.kaggle.com/datasets/sriramr/fruits-fresh-and-rotten-for-classification)，解压后把同时含有 train、test 的一套目录作为 DATA。不要合并压缩包中的两份相同目录。需使用课程的原始文件名。CLIP 原始权重和分词器取自 [OpenAI CLIP](https://huggingface.co/openai/clip-vit-base-patch32)，初次需联网。离线复现可先下载模型到本地，给 features.py 加 --base 本地目录，并将同一目录作为 export_model.py 的位置参数。
+
+```sh
+DATA=/path/to/dataset
+python train_cnn.py "$DATA"
+python features.py "$DATA" --cache cache
+python experiment.py "$DATA" cache
+python controlled_study.py cache
+python controlled_study.py cache --ranks-only
+python export_model.py
+python background.py "$DATA"
+python verify.py
+```
+
+features.py 缓存冻结视觉编码器的输出，缓存目录必须和数据顺序、模型及预处理版本相符。改变任一项时换空目录重算。若要更新公开演示样图，可先启动服务，再在另一个终端运行 python examples.py "$DATA"。脚本访问本机默认端口，独立离线 HTML 仍保留原实验快照。
+
+- core.py 定义类别、分组、预处理、指标、CNN 和扰动。实验固定六分类顺序为新鲜苹果、香蕉、橙子，腐坏苹果、香蕉、橙子。
+- train_cnn.py 按验证 Macro-F1 保存检查点。features.py 缓存图像特征和固定文本原型。experiment.py 进行低秩微调、三种子消融、泄漏对照、2,000 次按来源组配对重采样。background.py 独立测试浅色背景替换。
+- models/vision 为冻结的 CLIP 视觉编码器半精度权重，head.pt 为原投影、文本向量和温度系数，lora.pt 只含两个低秩矩阵，cnn.pt 为三层基线。网页无须加载文本编码器。
+- results/split.csv 给出每张图的归属，excluded 仅用于故意重叠的对照。predictions.csv 是测试逐图结果，summary.json 包括三种子均值、总体标准差和组重采样区间。cnn.json 的 history 列依次是轮次、训练损失、训练准确率、验证准确率、验证 Macro-F1。clip.json 各次 history 依次是轮次、损失、验证 Macro-F1。
+- 一次主实验用种子 42 和秩 8，重复实验用 42、43、44。不要用含同源图的 99.82% 替换报告中的主结果。
+
+## 家庭实拍
+
+把不同实物的照片放进 home 下六个有中文说明的子目录，先人工核实标签。不要把公开测试图、生成图或同一张图的变换版本当作家庭实拍。运行 `python home_test.py home`，输出 results/home.json。缺少类别时只保留逐图结果，六类齐全后分别报告三个模型的 Macro-F1、召回、误报及混淆矩阵。各家庭可分目录执行并分别保存输出。此脚本不会改写公开结果。分享前注意文件名中的个人信息。
+
+## 资料
+
+基线参考 [FruitBrainAI](https://github.com/TBO22/FruitBrainAI/blob/main/Classification.py)，用 PyTorch 重写并调整输入尺寸、在线增强和验证划分。演示稿封面为生成的设计插图，见主图说明.txt。网页排版参考 [CSS Design Awards](https://www.cssdesignawards.com/) 的作品展示方式，样式在 static/style.css 中独立编写。示例图片来源与编号见 results/examples.json，背景、热力图和扰动图由本项目程序生成。公开数据与预训练权重保留各自来源的使用条件。
+
+## 检查随包权重
+
+如已下载数据集，在本目录执行 `python check_models.py "$DATA"`。它跳过训练特征缓存，重读 2,698 张测试图，核对每个模型与逐图 CSV 有多少条不同。原测试机器上三个计数均为 0。
+
+## 补充实验与部署
+
+论文的线性探针、100 次匹配对照与八种秩的复现方法见 CONTROL_STUDY.md。全部常规分析采用按文件名分组后的保留测试集。旧的近似配对结果（summary.json 中 clean162、overlap162）没有逐一匹配增强类型，正式论文采用 control_overlap.json。论文源码同级 audit.py 另核对来源等权和决策矩阵。网页的 paper.js 内嵌了本次实测结果快照，不会随重新训练自动改写。变更数据后应先重算结果再更新快照。
+
+网页有四个路由。样本分析使用 CNN、零样本和秩 8 投影微调。模型评测和预测档案增加冻结表征的线性探针。档案有完整 2,698 条记录，其中 30 张提供图像预览。库存增减均由用户确认。单图页面顶部的编号是测试文件的零基索引。公开样例调用预先保存的模型输出，用户上传会触发实际计算。
+
+- 本机版调用 PyTorch 原始模型。线上版使用浏览器端的 ONNX Runtime Web。首次上传会下载约 108 MB 量化网络和约 11 MB 的运行时，之后网页内共享同一个推理会话。样例不需要下载模型。
+- ONNX 量化图依据原 CNN 的全连接权重反算最后一个卷积块的 Grad-CAM。使用部署图重新推理时，在相同 PIL 输入下相对原结果，三种分类器分别有 2、135、34 张 Top-1 发生变化，详见 results/onnx_parity.json。网页浏览器还会自行解码和缩放，故显示分数可能进一步变化。主实验和网页模型评测表统一采用原 PyTorch 结果。
+- 实测网络图片来源、文件哈希和原始 API 分数见 results/external.json。页面实际导入时先用 Canvas 缩小长边超过 960 像素的原图。公网版的三图测试见 results/cloud_smoke.json。外部图只作案例，不并入家庭实拍。课件、论文、视频可能分别展示直接 API、浏览器预处理后调用 API 的结果，三张图的首选类别一致。
+- 网页与录屏的外部来源为 Wikimedia Commons 的 Red Apple.jpg（Abhijit Tembhekar，CC BY 2.0）、Banana-Single.jpg（Evan-Amos，CC BY-SA 3.0）和 Rotten, moldy and decaying oranges.jpg（Downtowngal，公有领域）。在 FreshLens 下运行 python cloud/get_images.py 后，开着本机服务执行 python test_external.py external 即可核对。
+- 云端构建和重新发布说明见 cloud/README.md。另有预构建的 Cloudflare 部署包，可直接用本地 HTTP 服务器运行，不必重新导出模型。

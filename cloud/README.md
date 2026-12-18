@@ -1,0 +1,34 @@
+# 鲜知的浏览器端推理
+
+有预构建包时，解压后可在包含 dist 目录的文件夹里执行以下命令。本地服务只监听本机。用现代浏览器打开 http://127.0.0.1:8891/ 即可上传新图，首次会从本机加载模型。不要以 file 协议打开 dist/index.html。
+
+```sh
+python3 -m http.server 8891 --directory dist --bind 127.0.0.1
+```
+
+## 发布到 Cloudflare Pages
+
+只上传 dist 内的网页资源，确保 index.html 位于根目录。在 Pages 控制台选择直接上传，或在包含 dist 的目录内使用已登录的 Wrangler。首次部署请使用自己新建的项目名称。
+
+```sh
+npx wrangler login
+npx wrangler pages deploy dist --project-name <项目名称> --branch main
+```
+
+也可将 wrangler.jsonc 和 dist 放在同一目录，确认配置中的应用名称后运行 `npx wrangler deploy` 发布到 Workers。无需设置数据库或 API 密钥。
+
+## 由源码重建
+
+在 FreshLens 项目根目录安装 requirements.txt，并保留已训练的 models。使用 Node.js 和 Python 3.11。下列命令假定使用 macOS 或 Linux，准备目录为 cloud。
+
+```sh
+python -m pip install onnx==1.19.1 onnxruntime==1.32.0
+npm install --prefix cloud onnxruntime-web@1.22.0
+python cloud/browser_model.py cloud/weights
+python cloud/build.py cloud/weights cloud cloud/dist
+python cloud/parity.py cloud/weights/q.onnx /path/to/dataset
+```
+
+最后一步是可选的量化一致性核验，输入数据集与训练相同。模型以 4 MiB 分片传送。脚本使用固定的 26 片网络与 3 片运行时，变更架构或依赖后按实际大小同步调整 build.py 和 browser.js。模型推理在浏览器完成。网络只提供静态资源，设备内存不足时可改用 Python 推理或离线样例。
+
+框架许可证与来源见 dist 下的 ONNX-LICENSE.txt、CLIP-LICENSE.txt，ONNX Runtime Web 版本为 1.22.0。模型来源见主 README。

@@ -1,0 +1,13 @@
+{
+  "inputs": [
+    "decay",
+    "banana",
+    "red"
+  ],
+  "rows": [
+    "CLIP + LoRA\n腐坏橙子\n67.62%\n零样本 CLIP\n新鲜橙子\n91.36%\n三层 CNN\n腐坏香蕉\n100.00%",
+    "CLIP + LoRA\n新鲜香蕉\n99.68%\n零样本 CLIP\n新鲜香蕉\n90.99%\n三层 CNN\n新鲜香蕉\n100.00%",
+    "CLIP + LoRA\n新鲜苹果\n98.37%\n零样本 CLIP\n新鲜苹果\n87.82%\n三层 CNN\n新鲜苹果\n100.00%"
+  ],
+  "posts": 0
+}
