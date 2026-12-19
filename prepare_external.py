@@ -177,7 +177,7 @@ def prepare(name, limit=0, workers=6, proxy=None, parquet=False):
     out = ROOT / 'results' / 'external_data'
     out.mkdir(parents=True, exist_ok=True)
     target = out / f'{name}.json'
-    target.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')
+    target.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8', newline='\n')
     print('Manifest:', target, flush=True)
     return result
 
@@ -231,7 +231,7 @@ def prepare_parquet(name,limit,proxy):
             'counts':dict(Counter(r['class'] for r in unique)),'selected_before_exact_dedup':len(records),
             'exact_pixel_duplicates_removed':len(records)-len(unique),'records':unique}
     out=ROOT/'results'/'external_data';out.mkdir(parents=True,exist_ok=True)
-    target=out/f'{name}.json';target.write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
+    target=out/f'{name}.json';target.write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8',newline='\n')
     print('Manifest:',target,flush=True)
     return result
 
