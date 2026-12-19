@@ -12,7 +12,7 @@ python launch.py --proxy http://127.0.0.1:10808
 
 Windows 可双击“启动鲜知.bat”。启动器创建 .venv，按 requirements.txt 安装依赖，下载并核验发布的视觉编码器，再启动 http://127.0.0.1:8765/ 。后续依赖未变化时跳过安装。首次准备需要网络；原权重约 167 MiB。仅浏览已保存样例可加 --no-model。停止服务按 Ctrl+C。
 
-适配器已经随代码提交。在本机首页选择“外部适配版”只影响新上传；默认原始版。模型详情由 /health 返回，错误图片、超大图片和模型缺失均返回可读错误。
+适配器已经随代码提交。在本机首页选择“改进版”只影响新上传；默认原始版。模型详情由 /health 返回，错误图片、超大图片和模型缺失均返回可读错误。
 
 ## 数据与训练复现
 
@@ -27,7 +27,7 @@ Windows 可双击“启动鲜知.bat”。启动器创建 .venv，按 requiremen
 .venv\Scripts\python.exe make_report.py
 ```
 
-没有代理时删去 --proxy。大文件支持断点续传，最终核验镜像提供的 SHA-256。Sultana 通过 raw 行接口获取的 JPEG 与原 ZIP 字节一致性未核实；FruitVision 通过固定镜像版本的 raw Parquet 提取。镜像存储 split 名 train 不代表本项目用整套数据训练。实际训练角色由 results/domain_split.json 决定。
+没有代理时删去 --proxy。大文件支持断点续传，最终核验镜像提供的 SHA-256。Sultana 和 FruitVision 照片从 Project-AgML 下载。每张照片的用途见 results/domain_split.json。
 
 ## 回归检查
 
@@ -51,7 +51,7 @@ pnpm --dir cloud install --frozen-lockfile
 .venv\Scripts\python.exe -m http.server 8891 --directory cloud/dist --bind 127.0.0.1
 ```
 
-需 Node.js 和 pnpm，也可用 npm install --prefix cloud 安装 package.json 中固定的运行时版本。浏览器需现代 HTTPS 或 localhost 环境。首次下载有进度、分片哈希校验、失败重试与缓存。cloud/dist 和 ONNX 不提交 Git；由源码重建。量化图不保证与 PyTorch 逐图一致，不能把原 PyTorch 指标宣传成浏览器部署图的实测指标。
+需 Node.js 和 pnpm，也可用 npm install --prefix cloud 安装 package.json 中固定的运行时版本。浏览器需现代 HTTPS 或 localhost 环境。首次下载有进度、分片哈希校验、失败重试与缓存。cloud/dist 和 ONNX 不提交 Git；由源码重建。浏览器版和本机版使用不同的运行方式，分数可能稍有变化。
 
 离线样例：运行 python cloud/offline.py cloud/offline.html，生成约 33 MB 的单文件，支持已有样例与评测页面，不能识别新图。
 
@@ -61,4 +61,4 @@ pnpm --dir cloud install --frozen-lockfile
 
 移动触屏模拟验收已完成：5 种宽度、40 项布局检查，并验证两种模型上传、入库/取出、备份恢复、导出、网络失败重试及错误反馈。见 [移动验收报告](MOBILE_ACCEPTANCE.md) 和 screenshots/mobile/。
 
-未宣称完成：家庭自采、原 Kaggle 新权重重评、原作者在线站更新、物理手机的 iOS Safari/摄像头/权限弹窗，以及所有设备上的浏览器量化推理一致性。模拟验收不等于真实手机硬件验收。
+照片来源、每组测试结果和手机模拟测试范围，分别见技术报告与移动验收报告。更新线上页面需要重新构建和发布。

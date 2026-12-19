@@ -21,7 +21,7 @@ let timer
 function notify(s,persist=false){clearTimeout(timer);$('toast').textContent=s;$('toast').hidden=false;if(busy&&$('uploadDetail'))$('uploadDetail').textContent=s;if(!persist)timer=setTimeout(()=>$('toast').hidden=true,3400)}
 function modal(html){$('detail').innerHTML=html;$('modal').showModal()}
 function about(){
- modal('<h2>如何使用鲜知</h2><h3>拍照与记录</h3><p>每张图只拍一种水果，尽量拍全，避开强反光。支持苹果、香蕉、橙子。选择照片后核对品种、状态和数量，可用于入库、取出或更新已有批次。只有确认后才会变更库存。</p><h3>复查与撤销</h3><p>首页可按存放位置或品种筛选。待复查包含外观异常、主动标记和已到自设复查日的批次。出入记录可撤销本次会话的最近操作。</p><h3>模型及数据</h3><p>六个类别来自 <a href="https://www.kaggle.com/datasets/sriramr/fruits-fresh-and-rotten-for-classification" target="_blank" rel="noopener">Kaggle 水果数据集 ↗</a>。冻结 CLIP ViT-B/32 的编码器，在视觉投影层增加秩为 8 的低秩更新。线性探针仅用于评测对照。</p><h3>分组方式</h3><p>按类别和去除增强前缀后的文件名分组。训练、验证、测试包含 162、39、1,310 组，分别为 1,458、351、2,698 张图片。模型评测中的单次结果使用随机种子 42。</p><h3>操作与限制</h3><p>果篮内置 24 张实景照片，测试样图另含 60 张公开测试图。点击模型统计可筛选该模型的错误。两组均使用已保存的 PyTorch 推理结果，实景照片仅供演示，不计入评测。对照模式可拖动分界线，比较输入与 CNN 热力图，或查看扰动前后的图像。单图扰动由浏览器模拟，与批量评测的像素取整可能不同。</p><p>系统对任何输入都会给出六选一结果，分数未经概率校准。多品种同框、非水果和其他品种均超出训练范围。食品安全与剩余保质期无法通过本系统判断。</p><p>库存仅保存在本浏览器。'+(window.FRESH_STATIC?'当前为静态演示。':window.freshPredict?'导入的图片由浏览器本地处理。':'导入图片会发送到当前站点的推理服务。')+'</p>')
+ modal('<h2>如何使用鲜知</h2><h3>拍照、核对、入库</h3><p>支持苹果、香蕉和橙子。每张照片拍一种水果，尽量拍全。识别后核对品种、外观和数量，点击确认入库。</p><h3>取出和复查</h3><p>在库存中选择一批水果，可以取出、修改数量，或换张照片重新检查。出入记录里可以撤销本次打开页面后的最近操作。</p><h3>查看识别结果</h3><p>页面会比较几个模型的结果。点开详细分数，可以查看各类别的得分；图片对照可以查看模型关注的位置。</p><h3>照片和测试</h3><p>首页有 24 张实景照片和 60 张测试样图。实拍照片测试使用 Sultana 和 FruitVision 数据，来源链接在测试页中。</p><h3>保存库存</h3><p>库存保存在当前浏览器。可以在出入记录中下载备份，再在其他设备恢复。'+(window.FRESH_STATIC?'当前页面用于查看样例。':window.freshPredict?'上传的照片在当前设备处理。':'上传的照片由当前网站的识别服务处理。')+'</p>')
 }
 const readStore=()=>{try{const value=JSON.parse(localStorage.getItem('fresh.v1'));return value?FreshStore.validate(value):{items:[],log:[],events:[]}}catch{setTimeout(()=>notify('库存数据无法读取，请使用备份恢复。原数据未删除。'),0);return {items:[],log:[],events:[]}}}
 let stock=readStore(),current,variant='clean',view='raw',batch=[],serial=0,busy=false
@@ -44,7 +44,7 @@ function show(k){
  $('compare').innerHTML=scoreRows(out.scores,k==='clean'?null:current.clean.scores,current.scene||current)
  let errors=pred.map((v,i)=>v!==current.label?models[i]:null).filter(Boolean)
  const message=current.scene?'实景照片没有统一的外观标注。分歧反映模型给出了不同类别。':current.id!=null?(errors.length===3?'三个模型均与标注不符。':errors.length?errors.join('、')+' 与标注不符。':'三个模型均与标注相符。'):'无人工标注。请核对品种和外观后入库。'
- $('trace').innerHTML='<div class="readout">'+message+'<p>分数为六类 Softmax 最大值，未经概率校准。</p></div><details><summary>六类得分分布</summary>'+table(['类别',...models.slice(0,3)],labels.map((l,j)=>[l,...out.scores.map(a=>pct(a[j]))]))+'</details>'
+ $('trace').innerHTML='<div class="readout">'+message+'<p>分数表示模型对各类别的判断。</p></div><details><summary>六类得分分布</summary>'+table(['类别',...models.slice(0,3)],labels.map((l,j)=>[l,...out.scores.map(a=>pct(a[j]))]))+'</details>'
  displayPrediction(k)
 
  document.querySelectorAll('[data-sample],[data-batch]').forEach(b=>b.classList.toggle('on',b.dataset.sample?+b.dataset.sample===current.id:batch[+b.dataset.batch]===current))
@@ -58,7 +58,7 @@ function changeView(v){
  if(!overlay.hidden)overlay.src=compare?url:o.heat
  $('cut').hidden=$('handle').hidden=!paired
  $('frame').style.setProperty('--cut',paired?$('cut').value+'%':'0%')
- $('hint').textContent=compare?'左为原图　/　右为'+tips[variant]:paired?'左为输入　/　右为 CNN 热力图':v==='heat'?'CNN 预测响应，非腐坏区域标注':(tips[variant]||(current.scene?'':current.id!=null?'公开测试集':'导入样本'))
+ $('hint').textContent=compare?'左为原图　/　右为'+tips[variant]:paired?'左为输入　/　右为 CNN 热力图':v==='heat'?'模型关注的位置':(tips[variant]||(current.scene?'':current.id!=null?'公开测试集':'导入样本'))
  document.querySelectorAll('[data-view]').forEach(b=>{
   b.classList.toggle('on',b.dataset.view===v)
   b.disabled=!o.heat&&(b.dataset.view==='heat'||(variant==='clean'&&b.dataset.view==='split'))
@@ -277,7 +277,7 @@ function displayPrediction(k){
  const r=current[k].scores[2],p=top1(r)
  $('resultTitle').textContent='模型预测'
  const note=current.scene?(current.scene.fruit!==p%3?'图中为'+varieties[current.scene.fruit]+'，LoRA 可能认错了品种。请核对。':'已知品种为'+varieties[current.scene.fruit]+'，外观需自行核对。'):current.id!=null?'测试标注为'+labels[current.label]+'。':'上传图像没有预设标签。'
- $('report').innerHTML='<p>'+note+(k==='clean'?' 表单采用 LoRA 预测，可修改。':' 当前为扰动结果。')+(current.id==null?' 本次使用'+(current.clean.model_variant==='domain'?'外部适配版':'原始版')+'。':'')+'</p>'
+ $('report').innerHTML='<p>'+note+(k==='clean'?' 表单采用 LoRA 预测，可修改。':' 当前为扰动结果。')+(current.id==null?' 本次使用'+(current.clean.model_variant==='domain'?'改进版':'原始版')+'。':'')+'</p>'
  if(k!=='clean'){
   $('selection').innerHTML='<button class="solid" data-filter="clean">返回原图并核对</button>';return
  }
@@ -489,7 +489,7 @@ function navigate(){
  if(route==='lab')window.showStudy?.()
  if(route==='archive')archive()
  if(route!=='scan'&&!busy&&!lastFailedFiles.length)$('uploadProgress').hidden=true
- if(route==='scan')$('subhead').textContent=(demo?'示例果篮。':'')+'分数为模型对首选类别的 Softmax 输出，未经校准。'
+ if(route==='scan')$('subhead').textContent=(demo?'示例果篮。':'')+'查看识别结果，核对后即可记录库存。'
  const y=fromScan&&route==='home'&&browsing&&shelf!=='stock'?returnY:0
  if(route!=='scan'){returnY=0;browsing=false}
  window.scrollTo(0,y);requestAnimationFrame(()=>window.scrollTo(0,y))

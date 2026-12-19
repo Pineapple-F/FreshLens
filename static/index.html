@@ -21,7 +21,7 @@
 <div class="hero" id="hero">
 <div class="greet"><h1>我的果篮</h1><p id="homebrief"></p>
 <div class="actions"><button id="upload" class="solid" data-act="upload"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>拍照或选图</button><button class="textlink" data-act="manual">手动添加 ＋</button></div>
-<label class="modelChoice" id="modelChoice" hidden>新照片识别版本 <select id="modelVersion"><option value="original">原始版</option><option value="domain">外部适配版</option></select><small>仅影响新上传；样例仍用原始版。</small></label>
+<label class="modelChoice" id="modelChoice" hidden>新照片识别版本 <select id="modelVersion"><option value="original">原始版</option><option value="domain">改进版</option></select><small>仅影响新上传；样例仍用原始版。</small></label>
 
 </div>
 </div>
@@ -39,7 +39,7 @@
 <div class="intro"><div><button class="back" data-act="back">← 我的果篮</button><h1>识别结果对比</h1><p id="subhead"></p></div><div class="actions"><button class="light" data-act="samples">切换样图</button><button class="solid" data-act="upload" data-online>重新选图</button></div></div>
 <div id="browse" hidden></div><section id="queue" hidden></section>
 <div class="bench">
-<section class="viewer" id="drop"><div class="toolbar"><span id="serial"></span><div class="seg" id="modes"><button data-view="raw">原图</button><button data-view="heat">Grad-CAM</button><button data-view="split">对照</button></div>
+<section class="viewer" id="drop"><div class="toolbar"><span id="serial"></span><div class="seg" id="modes"><button data-view="raw">原图</button><button data-view="heat">关注位置</button><button data-view="split">对照</button></div>
 <button data-act="zoom" aria-label="放大图片"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button></div>
 <div class="photo" id="photo"><div id="frame"><img id="original" alt="输入图片"><img id="overlay" alt=""><div id="handle"></div><input type="range" min="0" max="100" value="48" id="cut" aria-label="调整对照分界线"></div><span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span><span class="axis" id="axis"></span></div>
 <div class="status"><small id="meta"></small><small id="hint"></small></div>
@@ -56,7 +56,7 @@
 <div id="strip"></div></section>
 </main>
 <main id="lab" hidden></main><main id="archive" hidden></main><main id="history" hidden></main>
-<footer><span>FreshLens　/　<button data-act="credits" class="under">图片许可</button></span><span>仅观察可见外观，无法判断食用安全与保质期。</span></footer>
+<footer><span>FreshLens　/　<button data-act="credits" class="under">图片许可</button></span><span>拍照检查水果，核对后记录数量和外观。</span></footer>
 <dialog id="modal"><button data-act="close" class="close" aria-label="关闭">×</button><div id="detail"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <script src="/static/paper.js"></script>

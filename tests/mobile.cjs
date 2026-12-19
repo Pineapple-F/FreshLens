@@ -33,7 +33,7 @@ const output=path.join(root,'tmp/mobile');
  await page.setViewportSize({width:390,height:844});await shot('02-external-390');
  await page.goto(base+'/#home');await page.locator('#modelChoice').waitFor({state:'visible'});await page.locator('#modelVersion').selectOption('domain');
  await page.locator('#file').setInputFiles(path.join(root,'static/10001.jpg'));
- await page.waitForURL('**/#scan');await page.locator('#report').filter({hasText:'外部适配版'}).waitFor();await checkLayout('upload-domain-390');await shot('03-upload-domain-390');
+ await page.waitForURL('**/#scan');await page.locator('#report').filter({hasText:'改进版'}).waitFor();await checkLayout('upload-domain-390');await shot('03-upload-domain-390');
  for(const width of [320,360,390,430,768]){await page.setViewportSize({width,height:844});await checkLayout('upload-form-'+width);assert(Number(await page.locator('#qty').evaluate(e=>getComputedStyle(e).fontSize.replace('px','')))>=16);}
  await page.setViewportSize({width:390,height:844});await page.locator('#selection').scrollIntoViewIfNeeded();await shot('07-confirmation-form-390');
  await page.getByRole('button',{name:'收起提示',exact:true}).tap();assert(await page.locator('#uploadProgress').isHidden());
