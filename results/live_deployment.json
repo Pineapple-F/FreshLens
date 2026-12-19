@@ -1,0 +1,25 @@
+{
+  "url": "https://freshlens.fruit-demo.workers.dev",
+  "checked_on": "2026-12-19",
+  "cloudflare_version": "52bb84c8-cca0-4ff1-beae-b3f5fcde5f93",
+  "model_variant": "original",
+  "passed": true,
+  "checks": {
+    "https": true,
+    "mobile_home": true,
+    "household_selected_photos": 240,
+    "household_preview_photos_loaded": 12,
+    "household_csv_records": 240,
+    "layout_widths": [320, 390, 768, 1280],
+    "real_upload_prediction": true,
+    "inventory_added_quantity": 2,
+    "browser_errors": []
+  },
+  "screenshots": [
+    "docs/screenshots/live/01-live-home.png",
+    "docs/screenshots/live/03-live-upload.png",
+    "docs/screenshots/live/04-live-inventory.png",
+    "docs/screenshots/live/05-live-household-desktop.png",
+    "docs/screenshots/live/06-live-household-mobile.png"
+  ]
+}

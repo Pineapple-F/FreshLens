@@ -16,9 +16,9 @@
 - [运行截图](docs/screenshots/)
 - [移动触屏模拟验收与手机尺寸截图](docs/MOBILE_ACCEPTANCE.md)
 
-下面的在线体验是原作者站点，推送本分支不会自动更新该站。新增功能需本地运行或重新构建部署。原 Apple Silicon / Python 3.11 实验的历史说明保留；当前运行环境以本节和 RUNBOOK 为准。
+在线版已更新。修改代码后，需要重新构建和发布才能更新网站。当前运行环境见本节和 RUNBOOK。
 
-[在线体验](https://freshlens-vision.pages.dev/) · [果篮照片](https://freshlens-vision.pages.dev/#home) · [模型评测](https://freshlens-vision.pages.dev/#lab) · [预测档案](https://freshlens-vision.pages.dev/#archive) · [下载模型权重](https://github.com/Pineapple-F/FreshLens/releases/tag/v1.0.0)
+[在线体验](https://freshlens.fruit-demo.workers.dev/) · [果篮照片](https://freshlens.fruit-demo.workers.dev/#home) · [模型评测](https://freshlens.fruit-demo.workers.dev/#lab) · [预测档案](https://freshlens.fruit-demo.workers.dev/#archive) · [下载模型权重](https://github.com/Pineapple-F/FreshLens/releases/tag/v1.0.0)
 
 课程选题 Pantry Lens。网页只检查苹果、香蕉、橙子的可见外观。开发和实测环境为 Apple Silicon、Python 3.11、PyTorch 2.8.0。随包附六类样例、模型和实际训练结果。
 
@@ -38,7 +38,7 @@ gh release download v1.0.0 -R Pineapple-F/FreshLens -p model.safetensors -D mode
 - 使用本机模型时，解压后在 Mac 运行「启动鲜知.command」，Windows 安装 Python 3.12 后运行「启动鲜知.bat」。首次创建环境需要联网安装依赖，安装完成后推理不再需要网络。Windows 启动流程已检查。若系统限制双击脚本，请在本目录使用下列命令。
 - 网页地址为 http://127.0.0.1:8765/ ，按 Ctrl+C 停止。端口占用时先检查已有服务，也可在终端指定 PORT。服务只监听本机。模型约 187 MB，不需要 API 密钥。首张图需等待权重加载。
 - 从「我的果篮」打开「体验示例果篮」，试着按位置筛选、取出或复查。示例包含近七天 18 条模拟记录，现存 8 批共 17 件，其中 5 件待复查。示例库存独立于个人记录，退出或刷新后不保留试用变更。在手机上先切换至「库存明细」，可以进入示例果篮。
-- 试用 [橙子 2326](https://freshlens-vision.pages.dev/#scan)，核对有明显异常，填 3 件、冰箱，确认后取出 1 件。进入「出入记录」检查余量。数量、位置、复查日均来自人工输入，单张图无法判定整批状态。保存时同步记录拍摄缩略图，复查可换照片。最近 100 条操作在浏览器内保存，当前会话最多保留 12 步撤销。支持导出库存和操作明细。
+- 试用 [橙子 2326](https://freshlens.fruit-demo.workers.dev/#scan)，核对有明显异常，填 3 件、冰箱，确认后取出 1 件。进入「出入记录」检查余量。数量、位置、复查日均来自人工输入，单张图无法判定整批状态。保存时同步记录拍摄缩略图，复查可换照片。最近 100 条操作在浏览器内保存，当前会话最多保留 12 步撤销。支持导出库存和操作明细。
 - 「模型评测」可切换三种对照，在漏报数下核对纠正和新增的错误。点击混淆矩阵中腐坏苹果被判成新鲜苹果的 46 张，进入预测档案。拍摄条件页逐项对照弱光、曝光、遮挡和其他扰动。同源泄漏和低秩适配页提供配对实验和秩扫描。
 - 手机通过「拍照或选图」调用相机或相册。桌面浏览器需要网站相机权限，拒绝后仍可选文件。单批最多选 12 张。云端照片推理在当前设备运行，库存保存在浏览器，清理站点数据会清除记录。不同设备不共享库存。
 - 库存按站点保存在浏览器，离线版和本机服务数据相互独立。请在普通浏览窗口演示。用自己的图片时选 JPG、PNG、WebP，单图最多 12 MB 和 2500 万像素。手机拍摄的 HEIC 请先导出为 JPEG。窄屏布局可在桌面浏览器缩窄窗口演示。本机地址不直接提供局域网共享。
@@ -83,7 +83,7 @@ features.py 缓存冻结视觉编码器的输出，缓存目录必须和数据�
 
 ## 果篮照片与测试样图
 
-[果篮照片](https://freshlens-vision.pages.dev/#home) 收录 24 张 Wikimedia Commons 照片，苹果、香蕉、橙子各 8 张。可按品种筛选，也可以只看三种模型意见不同的照片。点击 CLIP + LoRA 的正确数，筛选品种错例。打开绿色盘子中的苹果，可查看三种模型的类别与分数，再手动核对品种。图片署名和许可集中在网页底部的「图片许可」，原图链接、许可条款和文件校验值见 [来源清单](results/gallery.json)。实景照片只用于体验，不纳入公开测试集或家庭实拍评测。
+[果篮照片](https://freshlens.fruit-demo.workers.dev/#home) 收录 24 张 Wikimedia Commons 照片，苹果、香蕉、橙子各 8 张。可按品种筛选，也可以只看三种模型意见不同的照片。点击 CLIP + LoRA 的正确数，筛选品种错例。打开绿色盘子中的苹果，可查看三种模型的类别与分数，再手动核对品种。图片署名和许可集中在网页底部的「图片许可」，原图链接、许可条款和文件校验值见 [来源清单](results/gallery.json)。实景照片只用于体验，不纳入公开测试集或家庭实拍评测。
 
 点击「批量入库」可勾选当前筛选范围内的实景照片，逐批核对外观和数量再确认。每张图默认一件，是表单初始值。不会通过单图估算整批果实数量。
 
