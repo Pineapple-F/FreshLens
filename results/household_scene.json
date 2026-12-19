@@ -30,7 +30,7 @@
       "license": "CC BY-NC-ND 4.0"
     }
   },
-  "selection_manifest_sha256": "582711633c36b0e9f0fb989371990709574f5a79f949122f5f8acaa2cae2f715",
+  "selection_manifest_sha256": "948f4df0b09611c7261a7307ab7cfc97a7629ac19f1627346fd5b1c19b9d7b39",
   "methods": {
     "cnn": {
       "n": 240,
