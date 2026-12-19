@@ -1,0 +1,90 @@
+{
+  "passed": true,
+  "browser": "159.0.8154.108",
+  "mode": "static build, Chrome touch emulation",
+  "layout_checks": 12,
+  "layouts": [
+    {
+      "width": 320,
+      "details_open": false,
+      "viewport": 320,
+      "scroll": 320
+    },
+    {
+      "width": 320,
+      "details_open": true,
+      "viewport": 320,
+      "scroll": 320
+    },
+    {
+      "width": 360,
+      "details_open": false,
+      "viewport": 360,
+      "scroll": 360
+    },
+    {
+      "width": 360,
+      "details_open": true,
+      "viewport": 360,
+      "scroll": 360
+    },
+    {
+      "width": 390,
+      "details_open": false,
+      "viewport": 390,
+      "scroll": 390
+    },
+    {
+      "width": 390,
+      "details_open": true,
+      "viewport": 390,
+      "scroll": 390
+    },
+    {
+      "width": 430,
+      "details_open": false,
+      "viewport": 430,
+      "scroll": 430
+    },
+    {
+      "width": 430,
+      "details_open": true,
+      "viewport": 430,
+      "scroll": 430
+    },
+    {
+      "width": 768,
+      "details_open": false,
+      "viewport": 768,
+      "scroll": 768
+    },
+    {
+      "width": 768,
+      "details_open": true,
+      "viewport": 768,
+      "scroll": 768
+    },
+    {
+      "width": 1280,
+      "details_open": false,
+      "viewport": 1280,
+      "scroll": 1280
+    },
+    {
+      "width": 1280,
+      "details_open": true,
+      "viewport": 1280,
+      "scroll": 1280
+    }
+  ],
+  "preview_photos_loaded": 12,
+  "offline_preview_photos_loaded": 12,
+  "csv_records": 240,
+  "model_rows_verified": 4,
+  "errors": [],
+  "screenshots": [
+    "01-household-desktop.png",
+    "02-household-mobile.png",
+    "03-household-sources-mobile.png"
+  ]
+}
