@@ -1,7 +1,8 @@
 torch==2.8.0
 transformers==4.53.3
-numpy==2.4.6
+numpy==2.5.5
 Pillow==13.0.0
 fastapi==0.168.3
 python-multipart==0.0.37
 uvicorn==0.58.0
+requests==2.34.2

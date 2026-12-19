@@ -156,10 +156,10 @@ function capacity(){
  <details><summary>查看决策公式与验证</summary><p>设图像特征为 h，单位化文本矩阵为 T，原投影为 W，更新为 BA。六个分数共享一个正温度与图像范数，因此取首选类别等价于计算 argmax T(W+BA)h。中心化矩阵 H = I − 11ᵀ/6 满足 rank(HTBA) ≤ min(5, r)。</p><p>八档秩各训练三个种子，共 64,752 次测试预测，折叠前后首选类别完全一致。这个等价关系仅针对类别排序，归一化依然影响训练损失与展示的分数。</p></details></div></div>`
 }
 function render(){
- const tabs=['模型对照','拍摄条件','同源泄漏','低秩适配']
+ const tabs=['模型对照','拍摄条件','同源泄漏','低秩适配','外部实拍']
  $lab().innerHTML=`<div class="fl-head"><div><h1>模型评测</h1><p>公开测试集　2,698 张图，1,310 组来源</p></div>
  <div class="fl-tabs">${tabs.map((name,i)=>action('tab',i,name,state.tab===i)).join('')}</div></div>
- <div id="fl-body">${[overview,stress,contamination,capacity][state.tab]()}</div>`
+ <div id="fl-body">${[overview,stress,contamination,capacity,window.renderExternalStudy][state.tab]()}</div>`
 }
 function download(){
  const data=[['模型','Macro-F1','准确率','腐坏召回率','正常误报率','漏报','误报'],...rows().map((m,i)=>[methods[i],m.macro,m.acc,m.recall,m.fpr,1534-m.tp,m.fp])]

@@ -6,22 +6,27 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='18' fill='%23ed5521'/%3E%3Ccircle cx='20' cy='20' r='10' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E"><title>鲜知 FreshLens · 家庭果篮</title>
 <link rel="stylesheet" href="/static/style.css">
 <link rel="stylesheet" href="/static/lab.css">
+<link rel="stylesheet" href="/static/experience.css">
 </head>
 <body>
 <header>
 <a class="brand" href="#home"><svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true"><path d="M21 13Q21 1 5 3Q8 16 21 13" fill="#668544"/><path d="M24 13Q23 1 41 1Q41 16 24 13" fill="#194731"/><path d="M22 15C42 9 48 26 36 39Q29 46 22 43Q14 46 8 39C-3 21 7 11 22 15" fill="#ec5926"/><path d="M11 25Q13 20 17 20" stroke="#ffe4c4" stroke-width="2.7" stroke-linecap="round" fill="none"/></svg>鲜知 <i>FreshLens</i></a>
-<nav><a href="#home">我的果篮</a><a href="#history">出入记录</a><a href="#lab">模型评测</a><a href="#archive">预测档案</a></nav>
+<nav aria-label="主要导航"><a href="#home">我的果篮</a><a href="#history">出入记录</a><a href="#lab">模型评测</a><a href="#archive">预测档案</a></nav>
 <button class="about" data-act="about">使用说明 <i>?</i></button>
 </header>
 <input type="file" id="file" accept="image/png,image/jpeg,image/webp" multiple hidden>
 <input type="file" id="camera" accept="image/*" capture="environment" hidden>
+<input type="file" id="backupFile" accept="application/json,.json" hidden>
 <main id="home">
 <div class="hero" id="hero">
 <div class="greet"><h1>我的果篮</h1><p id="homebrief"></p>
 <div class="actions"><button id="upload" class="solid" data-act="upload"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>拍照或选图</button><button class="textlink" data-act="manual">手动添加 ＋</button></div>
+<label class="modelChoice" id="modelChoice" hidden>新照片识别版本 <select id="modelVersion"><option value="original">原始版</option><option value="domain">外部适配版</option></select><small>仅影响新上传；样例仍用原始版。</small></label>
 
 </div>
 </div>
+<div class="readiness" id="serviceStatus" role="status"><span class="statusDot"></span><span>正在检查识别服务…</span><button type="button" id="checkService" hidden>重新检查</button></div>
+<section class="uploadProgress" id="uploadProgress" aria-live="polite" aria-label="图片识别进度" hidden><div><b id="uploadTitle">正在识别</b><span id="uploadDetail"></span></div><progress id="uploadMeter" max="12" value="0"></progress><button type="button" data-act="retryUpload" id="retryUpload" hidden>重试失败照片 ↻</button></section>
 <div id="demoInfo" hidden>示例果篮　仅供体验，操作不会改动个人记录。<button data-act="demo" class="under">退出体验</button></div>
 <div class="basketTabs">
 <div id="views"><button data-shelf="fruit">果篮照片 <span>24</span></button><button data-shelf="test">测试样图 <span>60</span></button><button data-shelf="stock">库存明细 <span id="qtyTotal"></span></button></div>
@@ -55,8 +60,12 @@
 <dialog id="modal"><button data-act="close" class="close" aria-label="关闭">×</button><div id="detail"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <script src="/static/paper.js"></script>
+<script src="/static/storage.js"></script>
+<script src="/static/external-results.js"></script>
+<script src="/static/external-panel.js"></script>
 <script src="/static/gallery.js"></script>
 <script src="/static/perturb.js"></script>
 <script src="/static/lab.js"></script>
 <script src="/static/main.js"></script>
+<script src="/static/experience.js"></script>
 </body></html>

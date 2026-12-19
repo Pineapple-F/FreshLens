@@ -5,20 +5,37 @@
   ort.env.wasm.wasmPaths=location.origin+'/runtime/';
   let pending;
   async function load(notify) {
-    let finished=0;
-    async function join(name,n){const parts=await Promise.all(Array.from({length:n},async (_,i)=>{
-      const r=await fetch('/model/'+name+i+'.bin');
-      if(!r.ok)throw new Error('模型下载失败，请刷新页面后重试');
-      const result=await r.arrayBuffer();
-      notify('已加载模型分片 '+(++finished)+' / 29');
-      return result;
-    }));
-    const bytes=new Uint8Array(parts.reduce((n,b)=>n+b.byteLength,0));
-    let offset=0;
-    for(const p of parts){bytes.set(new Uint8Array(p),offset);offset+=p.byteLength}
-    return bytes}
-    const [bytes,wasm]=await Promise.all([join('part',26),join('wasm',3)]);ort.env.wasm.wasmBinary=wasm.buffer;notify('正在初始化浏览器推理引擎');
-    return ort.InferenceSession.create(bytes,{executionProviders:['wasm'],graphOptimizationLevel:'all'});
+    const response=await fetch('/model/manifest.json',{cache:'no-cache'});
+    if(!response.ok)throw Error('模型清单暂时无法加载，请重试。');
+    const manifest=await response.json();
+    if(manifest.schema_version!==1||!manifest.network?.parts||!manifest.wasm?.parts)throw Error('模型资源版本不匹配，请更新部署包。');
+    const all=[...manifest.network.parts,...manifest.wasm.parts],total=manifest.network.bytes+manifest.wasm.bytes;
+    let loaded=0,cursor=0;
+    const cache='caches' in window?await caches.open('freshlens-model-'+manifest.version).catch(()=>null):null,buffers=new Map();
+    const hash=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).map(x=>x.toString(16).padStart(2,'0')).join('');
+    async function worker(){
+      while(cursor<all.length){
+        const part=all[cursor++],url='/model/'+part.file+'?v='+manifest.version;
+        let bytes;
+        for(let attempt=0;attempt<3;attempt++){
+          try{
+            const cached=cache?await cache.match(url):null;
+            const r=cached||await fetch(url);
+            if(!r.ok)throw Error('模型下载中断');
+            bytes=await r.arrayBuffer();
+            if(bytes.byteLength!==part.bytes||await hash(bytes)!==part.sha256){if(cache)await cache.delete(url);throw Error('模型分片校验失败');}
+            if(cache&&!cached)await cache.put(url,new Response(bytes)).catch(()=>{});
+            break;
+          }catch(error){if(attempt===2)throw Error(error.message+'，请检查网络后重试。');await new Promise(resolve=>setTimeout(resolve,400*(attempt+1)));}
+        }
+        buffers.set(part.file,bytes);loaded+=bytes.byteLength;
+        notify('准备识别模型 '+Math.round(100*loaded/total)+'% · '+(loaded/1048576).toFixed(1)+' / '+(total/1048576).toFixed(1)+' MB');
+      }
+    }
+    await Promise.all(Array.from({length:Math.min(4,all.length)},worker));
+    function join(group){const bytes=new Uint8Array(group.bytes);let offset=0;for(const p of group.parts){bytes.set(new Uint8Array(buffers.get(p.file)),offset);offset+=p.bytes;buffers.delete(p.file);}return bytes;}
+    const bytes=join(manifest.network),wasm=join(manifest.wasm);ort.env.wasm.wasmBinary=wasm.buffer;notify('正在初始化浏览器推理引擎');
+    return {session:await ort.InferenceSession.create(bytes,{executionProviders:['wasm'],graphOptimizationLevel:'all'}),model_variant:manifest.model_variant||'original'};
   }
   function canvas(w,h){
     const c=document.createElement('canvas');c.width=w;c.height=h;
@@ -40,7 +57,7 @@
     const image=await createImageBitmap(blob)
     try{
       pending??=load(notify).catch(e=>{pending=null;throw e});
-      const session=await pending;
+      const loaded=await pending,session=loaded.session;
       notify('正在计算三个模型的输出')
       const scale=Math.min(1,960/Math.max(image.width,image.height)),w=Math.max(1,Math.round(image.width*scale)),h=Math.max(1,Math.round(image.height*scale))
       const ctx=canvas(w,h);ctx.drawImage(image,0,0,w,h)
@@ -48,7 +65,7 @@
       const c=canvas(24,24),p=c.createImageData(24,24)
       for(let i=0;i<576;i++){const x=cam.data[i];p.data.set([255,220*(1-x),0,196*x],4*i)}
       c.putImageData(p,0,0);ctx.drawImage(c.canvas,0,0,w,h)
-      return {scores:[0,1,2].map(i=>Array.from(scores.data.slice(6*i,6*i+6))),heat:ctx.canvas.toDataURL('image/png')}
+      return {scores:[0,1,2].map(i=>Array.from(scores.data.slice(6*i,6*i+6))),heat:ctx.canvas.toDataURL('image/png'),model_variant:loaded.model_variant}
     }finally{image.close()}
   }
 })()

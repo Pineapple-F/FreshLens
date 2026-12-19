@@ -1,5 +1,19 @@
 # 鲜知 FreshLens
 
+## 本分支新增内容与快速运行
+
+使用 **Python 3.12+**（本次固定的 NumPy 要求 3.12）。Windows 双击“启动鲜知.bat”，或运行 `python launch.py`。它会创建环境、安装依赖并下载校验视觉模型；首次准备需要网络。支持 `python launch.py --proxy http://127.0.0.1:10808` 使用自己的代理。启动后访问 http://127.0.0.1:8765/ 。
+
+新增识别进度与失败重试、库存 JSON 备份恢复、独立外部评测页、可选外部适配器、动态模型分片/校验/缓存，以及 Windows 编码和离线打包修复。原权重和原公开实验保留。所有外部照片来自公开数据，**没有家庭自采集**。
+
+- [运行与复现说明](docs/RUNBOOK.md)
+- [实测技术报告](docs/TECHNICAL_REPORT.md)
+- [10 分钟汇报提纲](docs/PRESENTATION_OUTLINE.md)
+- [轻量训练预定协议](docs/ADAPTATION_PROTOCOL.md)
+- [运行截图](docs/screenshots/)
+
+下面的在线体验是原作者站点，推送本分支不会自动更新该站。新增功能需本地运行或重新构建部署。原 Apple Silicon / Python 3.11 实验的历史说明保留；当前运行环境以本节和 RUNBOOK 为准。
+
 [在线体验](https://freshlens-vision.pages.dev/) · [果篮照片](https://freshlens-vision.pages.dev/#home) · [模型评测](https://freshlens-vision.pages.dev/#lab) · [预测档案](https://freshlens-vision.pages.dev/#archive) · [下载模型权重](https://github.com/Pineapple-F/FreshLens/releases/tag/v1.0.0)
 
 课程选题 Pantry Lens。网页只检查苹果、香蕉、橙子的可见外观。开发和实测环境为 Apple Silicon、Python 3.11、PyTorch 2.8.0。随包附六类样例、模型和实际训练结果。
