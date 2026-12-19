@@ -6,11 +6,8 @@
 
 新增识别进度与失败重试、库存 JSON 备份恢复、实拍照片测试页、可选改进版模型、动态模型分片/校验/缓存，以及 Windows 编码和离线打包修复。原权重和原公开实验保留。实拍照片测试使用 Sultana 和 FruitVision 数据集，来源见报告。
 
-家庭场景照片测试已补充：从两套数据中选出 240 张浅色背景的桌面近拍，六类各 40 张，重新计算四种模型的结果。网页可查看样图、结果和照片清单。
-
 - [运行与复现说明](docs/RUNBOOK.md)
 - [实测技术报告](docs/TECHNICAL_REPORT.md)
-- [家庭场景照片、选图方法与结果](docs/HOUSEHOLD_SCENES.md)
 - [10 分钟汇报提纲](docs/PRESENTATION_OUTLINE.md)
 - [轻量训练预定协议](docs/ADAPTATION_PROTOCOL.md)
 - [运行截图](docs/screenshots/)

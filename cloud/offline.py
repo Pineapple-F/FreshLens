@@ -5,7 +5,6 @@ HERE=Path(__file__).resolve().parent
 src=HERE.parent/'static'
 def url(p):return 'data:image/'+('jpeg' if p.suffix=='.jpg' else 'png')+';base64,'+base64.b64encode(p.read_bytes()).decode()
 images={x.stem:url(x) for ext in ('*.png','*.jpg') for x in src.glob(ext) if x.stem not in {'cover','basket'}}
-images.update({'/static/'+x.relative_to(src).as_posix():url(x) for x in (src/'household').glob('*.jpg')})
 html=(src/'index.html').read_text(encoding='utf-8')
 for file in re.findall(r'<link rel="stylesheet" href="/static/([^"/]+\.css)">',html):
  css=(src/file).read_text(encoding='utf-8').replace('/static/basket.jpg',url(src/'basket.jpg'))
