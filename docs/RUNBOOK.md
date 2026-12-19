@@ -24,10 +24,14 @@ Windows 可双击“启动鲜知.bat”。启动器创建 .venv，按 requiremen
 .venv\Scripts\python.exe evaluate_external.py --manifest results/external_data/sultana2022.json
 .venv\Scripts\python.exe adapt_external.py
 .venv\Scripts\python.exe evaluate_external.py --manifest results/external_data/fruitvision2025.json --include-domain
+.venv\Scripts\python.exe curate_household.py
+.venv\Scripts\python.exe evaluate_external.py --publish-only
 .venv\Scripts\python.exe make_report.py
 ```
 
 没有代理时删去 --proxy。大文件支持断点续传，最终核验镜像提供的 SHA-256。Sultana 和 FruitVision 照片从 Project-AgML 下载。每张照片的用途见 results/domain_split.json。
+
+家庭场景测试按浅色桌面近拍筛出 240 张，六类各 40 张。原图保存在 data/household_scene/，照片包生成在 tmp/release/FreshLens-household-photos.zip，选图说明见 [HOUSEHOLD_SCENES.md](HOUSEHOLD_SCENES.md)。网页与报告分别列出原公开测试集和场景测试结果。
 
 ## 回归检查
 
@@ -35,6 +39,8 @@ Windows 可双击“启动鲜知.bat”。启动器创建 .venv，按 requiremen
 .venv\Scripts\python.exe verify.py
 .venv\Scripts\python.exe -m pytest tests -q
 node --test tests/storage.test.cjs
+# 已安装 cloud 下的网页依赖并构建网页时，可检查新增场景页面和离线样例：
+node tests/household.cjs
 ```
 
 verify.py 复算原实验记录，不训练。tests 检查输入限制、缺失权重处理、备份数据、来源分组和逐图指标，以及模型分片数量变化后的构建。接口测试的临时图不用于报告模型准确率。

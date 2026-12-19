@@ -11,7 +11,7 @@ DOC=ROOT/'docs';DOC.mkdir(exist_ok=True)
 FIG=DOC/'figures';FIG.mkdir(exist_ok=True)
 def load(name):return json.loads((ROOT/'results'/name).read_text(encoding='utf-8'))
 def table(metrics):
-    names={'cnn':'三层 CNN','zero':'零样本 CLIP','lora':'原 LoRA','domain':'外部适配 LoRA'}
+    names={'cnn':'三层 CNN','zero':'零样本 CLIP','lora':'原 LoRA','domain':'LoRA 改进版'}
     lines=['| 模型 | 综合得分 | 腐坏识别率 | 正常误报率 |','|---|---:|---:|---:|']
     for k,v in metrics.items():lines.append('| '+names[k]+' | '+' | '.join(f'{100*v[x]:.2f}%' for x in ['macro','recall','fpr'])+' |')
     return '\n'.join(lines)
@@ -19,6 +19,91 @@ def table(metrics):
 def main():
     original=load('summary.json');adapt=load('domain_adaptation.json')
     datasets=[load('external_sultana2022.json'),load('external_fruitvision2025.json')]
+    home=load('household_scene.json') if (ROOT/'results/household_scene.json').exists() else None
+    home_section=''
+    if home:
+        home_section=f'''### 家庭场景照片（桌面近拍，{home['n']} 张）
+
+从 Sultana 和 FruitVision 中各选 120 张浅色背景的桌面近拍，六类各 40 张。逐页查看照片后去掉成堆陈列和背景细节不清的部分，再按相似程度分组，每组最多取一张。Sultana 只使用原先留出的测试部分，与改进版的训练、选版本照片分开。
+
+{table(home['methods'])}
+
+本组照片来自上面两套数据，作为单独的场景测试列出。原公开测试集、完整来源测试和本组结果分别统计。选图方法、每个来源的结果和照片清单见 [家庭场景照片说明](HOUSEHOLD_SCENES.md)。
+
+'''
+        scene_doc=f'''# 家庭场景照片测试
+
+已从两套数据的 5,350 张照片中，按浅色桌面近拍的样图标准选出 {home['n']} 张。Sultana 和 FruitVision 各 120 张，苹果、香蕉、橙子的新鲜与腐坏六类各 40 张。
+
+## 怎么选
+
+保留桌面、白纸、白布等浅色背景上的单个或少量水果近拍，能看到自然阴影或背景纹理。去掉成堆陈列、背景过亮和明显模糊的照片。相似照片先归为一组，每组最多取一张，固定选图种子为 2026。选图不读取模型预测结果。
+
+Sultana 从原先留出的测试部分取图。把两套数据一起检查相似照片，与改进版训练和选版本照片同组的图片不选。程序根据缩略图的明暗变化比较相似程度，具体设置保存在规则文件中。
+
+这里的场景范围是浅色背景的桌面近拍，照片来源为下方两套公开数据。它们属于已有外部测试照片中的一部分，单独列出场景结果。
+
+## 每类数量
+
+| 类别 | Sultana | FruitVision | 合计 |
+|---|---:|---:|---:|
+| 新鲜苹果 | 20 | 20 | 40 |
+| 新鲜香蕉 | 20 | 20 | 40 |
+| 新鲜橙子 | 20 | 20 | 40 |
+| 腐坏苹果 | 20 | 20 | 40 |
+| 腐坏香蕉 | 20 | 20 | 40 |
+| 腐坏橙子 | 20 | 20 | 40 |
+
+## 识别结果
+
+使用现有四种模型重新处理全部 240 张照片，未重新训练。综合得分对应 Macro-F1；腐坏识别率和正常误报率分别按腐坏与正常照片计算。
+
+{table(home['methods'])}
+
+### Sultana · 120 张
+
+{table(home['by_source']['sultana2022']['methods'])}
+
+### FruitVision · 120 张
+
+{table(home['by_source']['fruitvision2025']['methods'])}
+
+改进版对正常水果的误判较少，原始 LoRA 认出的腐坏水果更多。以上结果与原公开测试集分开记录，库存操作不参与计算。
+
+## 文件与运行
+
+- [选图规则](../results/household_review_rules.json)
+- [240 张照片清单](../results/household_scene_manifest.json)
+- [逐图得分与测试结果](../results/household_scene.json)
+- [可用表格软件打开的照片清单](../static/household/selection.csv)
+
+原图按类别保存在 `data/household_scene/`，本地照片压缩包为 `tmp/release/FreshLens-household-photos.zip`。仓库内附 12 张网页预览，完整原图可按运行说明下载并筛选。
+
+```powershell
+.venv\\Scripts\\python.exe curate_household.py
+.venv\\Scripts\\python.exe evaluate_external.py --publish-only
+.venv\\Scripts\\python.exe make_report.py
+```
+
+需要先按 [运行说明](RUNBOOK.md) 下载两套数据。脚本核对原图文件后选图、测试并生成照片压缩包。仅重新选图可加 `--select-only`，仅重新测试可加 `--evaluate-only`。
+
+## 来源与图片许可
+
+- [Sultana 2022](https://data.mendeley.com/datasets/bdd69gyhv8/1)，CC BY 4.0。
+- [FruitVision 2025，第 2 版](https://data.mendeley.com/datasets/xkbjx8959c/2)，CC BY-NC-ND 4.0。
+
+原图来源和编号逐张保存在清单中。网页预览按比例缩小，保留完整画面；压缩包内保存原图。
+
+## 页面检查与截图
+
+已检查 6 种页面宽度、12 项布局，确认 12 张预览正常加载、照片清单包含 240 条记录、网页分数与实际结果一致。
+
+- [电脑页面](screenshots/household/01-household-desktop.png)
+- [手机页面](screenshots/household/02-household-mobile.png)
+- [按来源展开结果](screenshots/household/03-household-sources-mobile.png)
+- [页面检查记录](../results/household_acceptance.json)
+'''
+        (DOC/'HOUSEHOLD_SCENES.md').write_text(scene_doc,encoding='utf-8')
     manifest=[load('external_data/'+x['dataset']+'.json') for x in datasets]
     cross={r['pixel_sha256'] for r in manifest[0]['records']}&{r['pixel_sha256'] for r in manifest[1]['records']}
     if cross:raise RuntimeError('Cross-source exact duplicates require filtering and reevaluation before publication')
@@ -77,6 +162,7 @@ NoWaste 的官方介绍涵盖冰箱、冷冻和储藏室清单、家庭共享、
 ### 原公开测试集（原记录复算）
 {table({k:original[k]['test'] for k in ['cnn','zero','lora']})}
 
+{home_section}
 ### Sultana 实拍照片（原始版）
 {table(datasets[0]['methods'])}
 
@@ -135,7 +221,7 @@ FruitVision 照片用来检查训练完成后的效果。两组照片分别列�
 3. 照片和分类（60 秒）：介绍六类水果、原测试集，以及 Sultana 和 FruitVision 两组实拍照片。
 4. CNN 与 CLIP（60 秒）：专用模型、零样本图文匹配、投影层 LoRA，准确说明更新位置。
 5. 原实验结果（60 秒）：展示原始三模型比较和混淆矩阵，不只讲准确率。
-6. 实拍照片测试（60 秒）：换一组照片再检查，展示两组照片的测试结果。
+6. 实拍照片测试（60 秒）：展示 240 张家庭桌面近拍的选图方法和结果，再看两套来源完整的测试结果。
 7. 模型改进（75 秒）：介绍照片怎么分组、模型怎么训练，以及改进前后的变化。
 8. 网站演示（90 秒）：启动→上传→核对→入库→出入记录→JSON 备份→实拍照片测试页。
 9. 工程改进（45 秒）：哈希校验、动态分片、重试缓存、Windows 启动与测试。
