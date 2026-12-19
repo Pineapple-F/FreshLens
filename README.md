@@ -11,6 +11,7 @@
 - [10 分钟汇报提纲](docs/PRESENTATION_OUTLINE.md)
 - [轻量训练预定协议](docs/ADAPTATION_PROTOCOL.md)
 - [运行截图](docs/screenshots/)
+- [移动触屏模拟验收与手机尺寸截图](docs/MOBILE_ACCEPTANCE.md)
 
 下面的在线体验是原作者站点，推送本分支不会自动更新该站。新增功能需本地运行或重新构建部署。原 Apple Silicon / Python 3.11 实验的历史说明保留；当前运行环境以本节和 RUNBOOK 为准。
 

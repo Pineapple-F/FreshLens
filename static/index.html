@@ -26,7 +26,7 @@
 </div>
 </div>
 <div class="readiness" id="serviceStatus" role="status"><span class="statusDot"></span><span>正在检查识别服务…</span><button type="button" id="checkService" hidden>重新检查</button></div>
-<section class="uploadProgress" id="uploadProgress" aria-live="polite" aria-label="图片识别进度" hidden><div><b id="uploadTitle">正在识别</b><span id="uploadDetail"></span></div><progress id="uploadMeter" max="12" value="0"></progress><button type="button" data-act="retryUpload" id="retryUpload" hidden>重试失败照片 ↻</button></section>
+<section class="uploadProgress" id="uploadProgress" aria-live="polite" aria-label="图片识别进度" hidden><div><b id="uploadTitle">正在识别</b><span id="uploadDetail"></span></div><progress id="uploadMeter" max="12" value="0"></progress><div class="progressActions"><button type="button" data-act="retryUpload" id="retryUpload" hidden>重试失败照片 ↻</button><button type="button" data-act="dismissUpload" id="dismissUpload" hidden>收起提示</button></div></section>
 <div id="demoInfo" hidden>示例果篮　仅供体验，操作不会改动个人记录。<button data-act="demo" class="under">退出体验</button></div>
 <div class="basketTabs">
 <div id="views"><button data-shelf="fruit">果篮照片 <span>24</span></button><button data-shelf="test">测试样图 <span>60</span></button><button data-shelf="stock">库存明细 <span id="qtyTotal"></span></button></div>

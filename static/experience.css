@@ -4,3 +4,14 @@
 .modelChoice{display:flex;align-items:center;gap:10px;font-size:13px;margin-top:13px}.modelChoice small{font-size:11px;color:var(--dim)}.modelChoice select{height:30px;background:#fff}
 @media(max-width:600px){.modelChoice{flex-wrap:wrap;gap:6px}.modelChoice small{flex-basis:100%}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;scroll-behavior:auto!important}}
+.progressActions{display:flex;gap:18px;margin-top:8px}.progressActions button{font-size:13px;min-height:40px}.mobileTableHint{display:none}
+.uploadProgress>.progressActions{display:flex;justify-content:flex-start;gap:18px;flex-wrap:wrap}
+@media(max-width:800px){
+ input:not([type=file]):not([type=range]):not([type=checkbox]),select{font-size:16px!important}
+ .modelChoice select,.solid,.light,#history .actions button{min-height:44px}
+ .externalCard .scroll{overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+ .mobileTableHint{display:block;font-size:12px;margin-top:15px;color:var(--forest)}
+ .externalCard th:first-child{position:sticky;left:0;z-index:1;background:#f1f4ec}
+ .externalCard tbody tr:last-child th:first-child{background:#e8f0df}
+ .externalFoot{flex-wrap:wrap}
+}

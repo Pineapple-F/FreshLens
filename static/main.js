@@ -108,9 +108,11 @@ async function upload(files,append=false){
  if(busy||!files.length||window.FRESH_STATIC)return
  if(files.length>12)return notify('每批最多 12 张。')
  const added=[],failed=[],selectedModel=$('modelVersion')?.value||'original';lastFailedFiles=[]
+ clearTimeout(progressTimer)
  busy=$('upload').disabled=true
  document.querySelectorAll('[data-act="upload"]').forEach(b=>b.disabled=true)
  $('uploadProgress').hidden=false;$('retryUpload').hidden=true
+ $('dismissUpload').hidden=true
  $('uploadTitle').textContent='正在识别 '+files.length+' 张照片'
  $('uploadMeter').max=files.length;$('uploadMeter').value=0
  try{
@@ -119,7 +121,8 @@ async function upload(files,append=false){
    let url
    try{
     if(!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>12*1024*1024)throw Error('仅支持 12 MB 内的 JPG、PNG、WebP。')
-    const im=new Image();url=im.src=URL.createObjectURL(f);await im.decode()
+    const im=new Image();url=im.src=URL.createObjectURL(f)
+    try{await im.decode()}catch{throw Error('图片无法读取，请重新选择有效的 JPG、PNG 或 WebP。')}
     if(im.naturalWidth*im.naturalHeight>25000000)throw Error('图片超过 2500 万像素。')
     if(Math.max(im.naturalWidth,im.naturalHeight)>960){
      const scale=960/Math.max(im.naturalWidth,im.naturalHeight)
@@ -140,9 +143,13 @@ async function upload(files,append=false){
   $('uploadTitle').textContent='识别完成：'+added.length+' 张成功'+(failed.length?'，'+failed.length+' 张失败':'')
   $('uploadDetail').textContent=failed[0]||'请核对品种、外观与数量，确认后才会写入库存。'
   $('retryUpload').hidden=!failed.length
+  $('dismissUpload').hidden=false
+  if(failed.length)$('uploadProgress').scrollIntoView({block:'start'})
+  else progressTimer=setTimeout(()=>{if(!busy)$('uploadProgress').hidden=true},8000)
  }finally{busy=$('upload').disabled=false;document.querySelectorAll('[data-act="upload"]').forEach(b=>b.disabled=false)}
 }
 let lastFailedFiles=[]
+let progressTimer
 $('file').onchange=e=>{upload([...e.target.files]);e.target.value=''}
 for(const host of ['drop','hero'])for(const key of ['dragover','dragleave','drop'])$(host).addEventListener(key,e=>{
  e.preventDefault();if(window.FRESH_STATIC)return
@@ -415,6 +422,7 @@ function bulkAdd(){
 
 const actions={
  retryUpload:()=>upload([...lastFailedFiles],true),
+ dismissUpload:()=>{$('uploadProgress').hidden=true;clearTimeout(progressTimer)},
  bulkAdd,
  gallery:()=>{$('modal').close();goShelf('fruit')},credits:showCredits,resetPhotos:()=>{resetPhotos();showGallery()},
  resume:()=>{let n=batch.find(o=>!o.saved);if(n){target=null;selectItem(n);batchView();goScan()}},
@@ -480,6 +488,7 @@ function navigate(){
  if(route==='history')historyView()
  if(route==='lab')window.showStudy?.()
  if(route==='archive')archive()
+ if(route!=='scan'&&!busy&&!lastFailedFiles.length)$('uploadProgress').hidden=true
  if(route==='scan')$('subhead').textContent=(demo?'示例果篮。':'')+'分数为模型对首选类别的 Softmax 输出，未经校准。'
  const y=fromScan&&route==='home'&&browsing&&shelf!=='stock'?returnY:0
  if(route!=='scan'){returnY=0;browsing=false}

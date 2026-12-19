@@ -157,7 +157,7 @@ function capacity(){
 }
 function render(){
  const tabs=['模型对照','拍摄条件','同源泄漏','低秩适配','外部实拍']
- $lab().innerHTML=`<div class="fl-head"><div><h1>模型评测</h1><p>公开测试集　2,698 张图，1,310 组来源</p></div>
+ $lab().innerHTML=`<div class="fl-head"><div><h1>模型评测</h1><p>${state.tab===4?'外部公开实拍 · 两个来源独立报告':'公开测试集　2,698 张图，1,310 组来源'}</p></div>
  <div class="fl-tabs">${tabs.map((name,i)=>action('tab',i,name,state.tab===i)).join('')}</div></div>
  <div id="fl-body">${[overview,stress,contamination,capacity,window.renderExternalStudy][state.tab]()}</div>`
 }

@@ -1,0 +1,270 @@
+{
+  "passed": true,
+  "engine": "159.0.8154.108",
+  "environment": "Desktop Chromium mobile/touch emulation, not a physical Android or iOS device",
+  "viewports": [
+    320,
+    360,
+    390,
+    430,
+    768
+  ],
+  "flows": [
+    "domain upload",
+    "original upload",
+    "confirm intake",
+    "take out",
+    "JSON backup",
+    "restore",
+    "reload persistence",
+    "CSV export",
+    "invalid backup rejection without inventory loss",
+    "Chinese invalid image feedback",
+    "dismissible and auto-collapsing completion",
+    "mixed-batch network failure retry preserves success",
+    "mobile capture input processing without camera hardware"
+  ],
+  "layout": [
+    {
+      "label": "home-390",
+      "viewport": 390,
+      "width": 390,
+      "inner": 390
+    },
+    {
+      "label": "home-320",
+      "viewport": 320,
+      "width": 320,
+      "inner": 320
+    },
+    {
+      "label": "stock-320",
+      "viewport": 320,
+      "width": 320,
+      "inner": 320
+    },
+    {
+      "label": "history-320",
+      "viewport": 320,
+      "width": 320,
+      "inner": 320
+    },
+    {
+      "label": "archive-320",
+      "viewport": 320,
+      "width": 320,
+      "inner": 320
+    },
+    {
+      "label": "lab-320",
+      "viewport": 320,
+      "width": 320,
+      "inner": 320
+    },
+    {
+      "label": "home-360",
+      "viewport": 360,
+      "width": 360,
+      "inner": 360
+    },
+    {
+      "label": "stock-360",
+      "viewport": 360,
+      "width": 360,
+      "inner": 360
+    },
+    {
+      "label": "history-360",
+      "viewport": 360,
+      "width": 360,
+      "inner": 360
+    },
+    {
+      "label": "archive-360",
+      "viewport": 360,
+      "width": 360,
+      "inner": 360
+    },
+    {
+      "label": "lab-360",
+      "viewport": 360,
+      "width": 360,
+      "inner": 360
+    },
+    {
+      "label": "home-390",
+      "viewport": 390,
+      "width": 390,
+      "inner": 390
+    },
+    {
+      "label": "stock-390",
+      "viewport": 390,
+      "width": 390,
+      "inner": 390
+    },
+    {
+      "label": "history-390",
+      "viewport": 390,
+      "width": 390,
+      "inner": 390
+    },
+    {
+      "label": "archive-390",
+      "viewport": 390,
+      "width": 390,
+      "inner": 390
+    },
+    {
+      "label": "lab-390",
+      "viewport": 390,
+      "width": 390,
+      "inner": 390
+    },
+    {
+      "label": "home-430",
+      "viewport": 430,
+      "width": 430,
+      "inner": 430
+    },
+    {
+      "label": "stock-430",
+      "viewport": 430,
+      "width": 430,
+      "inner": 430
+    },
+    {
+      "label": "history-430",
+      "viewport": 430,
+      "width": 430,
+      "inner": 430
+    },
+    {
+      "label": "archive-430",
+      "viewport": 430,
+      "width": 430,
+      "inner": 430
+    },
+    {
+      "label": "lab-430",
+      "viewport": 430,
+      "width": 430,
+      "inner": 430
+    },
+    {
+      "label": "home-768",
+      "viewport": 768,
+      "width": 768,
+      "inner": 768
+    },
+    {
+      "label": "stock-768",
+      "viewport": 768,
+      "width": 768,
+      "inner": 768
+    },
+    {
+      "label": "history-768",
+      "viewport": 768,
+      "width": 768,
+      "inner": 768
+    },
+    {
+      "label": "archive-768",
+      "viewport": 768,
+      "width": 768,
+      "inner": 768
+    },
+    {
+      "label": "lab-768",
+      "viewport": 768,
+      "width": 768,
+      "inner": 768
+    },
+    {
+      "label": "external-320",
+      "viewport": 320,
+      "width": 320,
+      "inner": 320
+    },
+    {
+      "label": "external-360",
+      "viewport": 360,
+      "width": 360,
+      "inner": 360
+    },
+    {
+      "label": "external-390",
+      "viewport": 390,
+      "width": 390,
+      "inner": 390
+    },
+    {
+      "label": "external-430",
+      "viewport": 430,
+      "width": 430,
+      "inner": 430
+    },
+    {
+      "label": "external-768",
+      "viewport": 768,
+      "width": 768,
+      "inner": 768
+    },
+    {
+      "label": "upload-domain-390",
+      "viewport": 390,
+      "width": 390,
+      "inner": 390
+    },
+    {
+      "label": "upload-form-320",
+      "viewport": 320,
+      "width": 320,
+      "inner": 320
+    },
+    {
+      "label": "upload-form-360",
+      "viewport": 360,
+      "width": 360,
+      "inner": 360
+    },
+    {
+      "label": "upload-form-390",
+      "viewport": 390,
+      "width": 390,
+      "inner": 390
+    },
+    {
+      "label": "upload-form-430",
+      "viewport": 430,
+      "width": 430,
+      "inner": 430
+    },
+    {
+      "label": "upload-form-768",
+      "viewport": 768,
+      "width": 768,
+      "inner": 768
+    },
+    {
+      "label": "stock-with-data-390",
+      "viewport": 390,
+      "width": 390,
+      "inner": 390
+    },
+    {
+      "label": "history-with-data-390",
+      "viewport": 390,
+      "width": 390,
+      "inner": 390
+    },
+    {
+      "label": "landscape-stock",
+      "viewport": 844,
+      "width": 844,
+      "inner": 844
+    }
+  ],
+  "consoleErrors": []
+}
