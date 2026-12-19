@@ -1,6 +1,15 @@
 # 鲜知的浏览器端推理
 
-[正式站点](https://freshlens-vision.pages.dev/) 已发布到 Cloudflare Pages。[项目源码](https://github.com/Pineapple-F/FreshLens) 需要仓库访问权限。当前通过控制台直接上传，提交代码后需要重新构建并发布才能更新在线版本。
+[在线网站](https://freshlens.fruit-demo.workers.dev/) 已发布到 Cloudflare Workers。本次使用官方命令行工具上传，提交代码后需要重新构建并发布才能更新在线版本。
+
+更新这个网站时，在项目根目录运行以下命令，使用当前 Cloudflare 账号登录：
+
+```sh
+npx wrangler login
+npx wrangler deploy --config cloud/wrangler.jsonc --name freshlens
+```
+
+线上检查结果见 [运行记录](../results/live_deployment.json)，[运行截图](../docs/screenshots/live/)包含手机首页、照片测试、上传识别和入库。
 
 有预构建包时，解压后可在包含 dist 目录的文件夹里执行以下命令。本地服务只监听本机。用现代浏览器打开 http://127.0.0.1:8891/ 即可上传新图，首次会从本机加载模型。不要以 file 协议打开 dist/index.html。
 
