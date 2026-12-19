@@ -21,7 +21,7 @@ npx wrangler pages deploy dist --project-name YOUR_PROJECT_NAME --branch main
 
 ## 由源码重建
 
-在 FreshLens 项目根目录安装 requirements.txt，并保留已训练的 models。使用 Node.js 和 Python 3.11。下列命令假定使用 macOS 或 Linux，准备目录为 cloud。
+在 FreshLens 项目根目录安装 requirements.txt，并保留已训练的 models。使用 Node.js 和 Python 3.12。下列命令假定使用 macOS 或 Linux，准备目录为 cloud。
 
 ```sh
 python -m pip install onnx==1.19.1 onnxruntime==1.32.0
@@ -31,7 +31,7 @@ python cloud/build.py cloud/weights cloud cloud/dist
 python cloud/parity.py cloud/weights/q.onnx /path/to/dataset
 ```
 
-最后一步是可选的量化一致性核验，输入数据集与训练相同。模型以 4 MiB 分片传送。脚本使用固定的 26 片网络与 3 片运行时，变更架构或依赖后按实际大小同步调整 build.py 和 browser.js。模型推理在浏览器完成。网络只提供静态资源，设备内存不足时可改用 Python 推理或离线样例。
+最后一步是可选的量化一致性核验，输入数据集与训练相同。模型以 4 MiB 分片传送。脚本按实际大小生成 model/manifest.json，记录每片大小与 SHA-256；浏览器按清单加载，支持并发限制、失败重试和版本缓存。模型推理在浏览器完成。网络只提供静态资源，设备内存不足时可改用 Python 推理或离线样例。
 
 框架许可证与来源见 dist 下的 ONNX-LICENSE.txt、CLIP-LICENSE.txt，ONNX Runtime Web 版本为 1.22.0。模型来源见主 README。
 

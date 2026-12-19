@@ -15,3 +15,8 @@ home/**/*.jpg
 home/**/*.jpeg
 home/**/*.png
 home/**/*.webp
+*.download
+data/
+tmp/
+.pytest_cache/
+cloud/offline.html

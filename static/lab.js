@@ -57,7 +57,7 @@ function contrast(){
  return `<div class="fl-lead"><div class="fl-find">
  <div class="fl-flex"><div class="fl-label"><strong>我们的方法　CLIP + LoRA</strong><span>选择对比基线</span></div><div class="fl-picks">${[1,0,3].map(i=>action('baseline',i,methods[i],b===i)).join('')}</div></div>
  <h2>${deltaText(-delta,'漏报')}，${deltaText(err,'误报')}</h2><p>${why[b]}</p>
- <div class="fl-bars"><div class="fl-flex"><b>六分类 Macro-F1</b><span class="fl-delta">${pp(y.macro-x.macro)} 个百分点</span></div>
+ <div class="fl-bars"><div class="fl-flex"><b>六分类 综合得分</b><span class="fl-delta">${pp(y.macro-x.macro)} 个百分点</span></div>
  ${compare(b,x)}${compare(2,y)}</div>
  <div class="fl-counts"><div>1,534 张腐坏图中的漏报<b>${1534-x.tp} <em>→</em> ${1534-y.tp}</b><small>纠正 ${miss[1]} 张，新增 ${miss[2]} 张</small></div><div>1,164 张新鲜图中的误报<b>${x.fp} <em>→</em> ${y.fp}</b><small>纠正 ${falseAlarm[1]} 张，新增 ${falseAlarm[2]} 张</small></div></div></div>
  <div id="fl-case">${example()}</div></div>`
@@ -66,7 +66,7 @@ function overview(){
  const stats=rows(),fields=['macro','acc','recall','fpr']
  return `<div id="fl-vs">${contrast()}</div>
  <div class="fl-section">${title('固定测试集上的四种方法','<button data-fl="csv" class="fl-link">导出指标 CSV ↓</button>')}
- ${tabular(['模型','Macro-F1','准确率','腐坏召回率','正常误报率','漏报 / 张','误报 / 张'],stats.map((m,i)=>[['基线一　','基线二　','我们的方法　','离线对照　'][i]+methods[i],...fields.map(k=>{
+ ${tabular(['模型','综合得分','准确率','腐坏识别率','正常误报率','漏报 / 张','误报 / 张'],stats.map((m,i)=>[['基线一　','基线二　','我们的方法　','离线对照　'][i]+methods[i],...fields.map(k=>{
  const best=(k==='fpr'?Math.min:Math.max)(...stats.map(z=>z[k]))
  return best===m[k]?'<strong>'+pc(m[k])+'</strong>':pc(m[k])
  }),1534-m.tp,m.fp]),'fl-results')}
@@ -90,21 +90,21 @@ function confusion(){
 const deformations=[
  ['clean','原图','未加扰动'],['dim','弱光','亮度乘 0.45'],['bright','过亮','亮度乘 1.60'],['border','深色加框','四周各扩展 15%'],['spots','局部斑点','叠加三处褐色椭圆'],['block','中心遮挡','遮挡中央 16% 的面积'],['bg2','替换背景','浅色背景替换为深绿']
 ]
-const scenes=['从同一批样本出发，逐项观察各模型预测的变化。','弱光下 CNN 将全部正常图判为腐坏。此时腐坏召回率虽然达到 100%，正常误报率也达到 100%。','过亮会抹去表面细节。微调 CLIP 的腐坏召回率下降，说明这批图片里的异常更容易漏掉。','新增深色边框也让画面里的水果相对缩小。该实验同时改变了背景和物体占比。','微调 CLIP 的正常误报从 1 张增加到 6 张。看六类的平均分，很容易错过这类变化。','中心遮挡让微调 CLIP 的腐坏召回率从 96.67% 降至 76.67%。换个角度补拍，可以让更多表面进入画面。','只替换与边缘连通的浅色区域。阈值处理可能误改高光，因此这个实验不能代表所有厨房背景。']
-const stressKeys=['macro','recall','fpr'],stressTitles=['Macro-F1','腐坏召回率','正常误报率']
+const scenes=['从同一批样本出发，逐项观察各模型预测的变化。','弱光下 CNN 将全部正常图判为腐坏。此时腐坏识别率虽然达到 100%，正常误报率也达到 100%。','过亮会抹去表面细节。微调 CLIP 的腐坏识别率下降，说明这批图片里的异常更容易漏掉。','新增深色边框也让画面里的水果相对缩小。该实验同时改变了背景和物体占比。','微调 CLIP 的正常误报从 1 张增加到 6 张。看六类的平均分，很容易错过这类变化。','中心遮挡让微调 CLIP 的腐坏识别率从 96.67% 降至 76.67%。换个角度补拍，可以让更多表面进入画面。','只替换与边缘连通的浅色区域。阈值处理可能误改高光，因此这个实验不能代表所有厨房背景。']
+const stressKeys=['macro','recall','fpr'],stressTitles=['综合得分','腐坏识别率','正常误报率']
 function stress(){
  const {stress:i,measure:j}=state,k=stressKeys[j],bg=i===6,ref=bg?2:'clean'
  const vals=(idx,col)=>idx===6?experiment.bg[1]:keys.slice(0,3).map(t=>experiment.summary[t].stress[deformations[idx][0]][col])
  const before=bg?experiment.bg[0]:vals(0,k),after=vals(i,k)
  return `<div class="fl-controls">${deformations.map(([id,name],n)=>action('stress',n,'<img alt="" src="'+path(id)+'"><span>'+name+'</span>',i===n)).join('')}</div>
  <div class="fl-stress"><div><div class="fl-photo-pair"><figure><img src="${path(ref)}" alt="基准图"><figcaption>原图</figcaption></figure><figure><img src="${path(deformations[i][0])}" alt="${deformations[i][1]}"><figcaption>${deformations[i][2]}</figcaption></figure></div><p>图片仅演示处理方式。图表汇总同一批 ${bg?312:360} 张图片的预测。</p></div>
- <div>${title(deformations[i][1],bg?'<b>Macro-F1</b>':picks('measure',stressTitles,j))}
+ <div>${title(deformations[i][1],bg?'<b>综合得分</b>':picks('measure',stressTitles,j))}
  <div class="fl-legend"><span>原图</span><span>处理后</span><span>变化 / 百分点</span></div>
  ${methods.slice(0,3).map((m,r)=>`<div class="fl-shift"><b>${m}</b><div>${bar(before[r],'dim')}${bar(after[r])}</div><div>${pc(before[r])}<br><b>${pc(after[r])}</b></div><strong>${pp(after[r]-before[r])}</strong></div>`).join('')}
  <p>${scenes[i]}</p></div></div>
  <div class="fl-section">${title('六种条件的横向比较',picks('measure',stressTitles,j))}
  ${tabular(['条件',...methods.slice(0,3)],deformations.slice(0,6).map(([key,name],n)=>[name,...vals(n,k).map(pc)]))}
- <p>六类各抽 60 张，共 360 张。每次只施加一种处理。背景替换另取满足浅色区域条件的 312 张，结果单列。模拟变化无法替代真实家庭场景测试。</p></div>`
+ <p>六类各抽 60 张，共 360 张。每次只施加一种处理。背景替换另取满足浅色区域条件的 312 张，结果单列。每次改变一种拍摄条件，再比较识别结果。</p></div>`
 }
 function contamination(){
  const which=state.score,metric=which?'acc':'macro',col=which?5:4
@@ -114,10 +114,10 @@ function contamination(){
  const val=x=>(100*x).toFixed(2)
  return `<div class="fl-lead fl-leak"><div>
  <h2>测试原图的增强版本出现在训练集</h2>
- <p>以这组苹果图为例，原图属于测试集，旋转和翻转版本出现在训练目录。我们按类别与原始文件名分组，保留 2,698 张测试图，排除训练目录中 9,092 张同源图片。</p>
+ <p>以这组苹果图为例，原图用于测试，旋转和翻转后的照片出现在训练目录。我们按类别与原始文件名分组，保留 2,698 张测试图，排除训练目录中 9,092 张同源图片。</p>
  <p>每轮取 162 张独立图片，与 162 张来自测试来源的其他版本配对，逐张匹配品种、外观和增强方式。两次训练共用初始化、顺序和验证规则。</p></div>
  <div class="fl-variants">${[31,'rotated','vertical'].map((n,i)=>'<figure><img src="'+path(n)+'" alt=""><figcaption>'+['测试原图','训练图旋转 45°','训练图上下翻转'][i]+'</figcaption></figure>').join('')}</div></div>
- <div class="fl-section">${title('100 次配对实验',picks('score',['Macro-F1','准确率'],which))}
+ <div class="fl-section">${title('100 次配对实验',picks('score',['综合得分','准确率'],which))}
  ${tabular(['评测范围','独立训练','同源训练','变化 / 百分点','均值差 95% 区间'],['target','other','all'].map((v,i)=>{
  const get=m=>o[v+'_'+m+'_'+metric],chg=get('delta')
  return [['目标 162 组','其余 1,148 组','全部 1,310 组'][i],pc(get('clean').mean),pc(get('overlap').mean),pp(chg.mean),chg.ci95_mean.map(pp).join(' 至 ')]
@@ -140,29 +140,29 @@ function capacity(){
  const a=experiment.summary.ablation
  const [r,m,s]=ranks.find(t=>t[0]===state.rank),position=v=>260-(v-.92)*4350
  return `<div class="fl-rank">
- <div><h2>只调整图片与文字之间的映射</h2><p>训练图只有 162 组独立来源。我们先固定 CLIP 对图片和六条类别描述的编码，再用两个小矩阵修正匹配分数。中间维度称为秩，决定要学习多少个参数。</p>
- <h3>秩 r = ${r}</h3><div class="fl-counts"><div>新增参数<b>${int(r*1280)}</b></div><div>平均 Macro-F1<b>${pc(m)}</b></div></div>
+ <div><h2>只改动模型的一小部分</h2><p>训练图只有 162 组独立来源。我们先固定 CLIP 对图片和六条类别描述的编码，再用两个小矩阵修正匹配分数。中间维度称为秩，决定要学习多少个参数。</p>
+ <h3>秩 r = ${r}</h3><div class="fl-counts"><div>新增参数<b>${int(r*1280)}</b></div><div>平均 综合得分<b>${pc(m)}</b></div></div>
  <p>三次训练的标准差为 ${(100*s).toFixed(2)} 个百分点。网页使用预设秩 8、种子 42 的模型，不按测试集最高分重选。</p></div>
- <div><h3>秩与六分类 Macro-F1</h3><p>圆点为三次训练均值，竖线表示上下一个标准差。</p>
- <svg viewBox="0 0 641 310" role="img" aria-label="八种秩的 Macro-F1 和标准差">
+ <div><h3>秩与六分类 综合得分</h3><p>圆点为三次训练均值，竖线表示上下一个标准差。</p>
+ <svg viewBox="0 0 641 310" role="img" aria-label="八种秩的 综合得分 和标准差">
  ${[.92,.93,.94,.95,.96,.97].map(v=>`<path d="M58 ${position(v)}h579" stroke="var(--line)"/><text x="48" y="${position(v)+5}" text-anchor="end">${Math.round(v*100)}%</text>`).join('')}
  <polyline points="${ranks.map((v,i)=>(87+i*74)+','+position(v[1])).join(' ')}" stroke="var(--forest)" fill="none" stroke-width="2"/>
  ${ranks.map(([v,u,sigma],i)=>`<g transform="translate(${87+74*i},0)" data-fl="rank" data-flv="${v}"><rect fill="transparent" x="-32" y="6" width="64" height="292"/><path d="M0 ${position(u+sigma)}v${8700*sigma}m-6 0h12m-12 ${-8700*sigma}h12" stroke="var(--ink)" stroke-width="1.5"/><circle cy="${position(u)}" r="${v===r?9:5}" fill="var(--${v===r?'accent':'forest'})"/><text y="288" text-anchor="middle">${v}</text></g>`).join('')}</svg>
  ${picks('rankIndex',ranks.map(x=>'r='+x[0]),ranks.findIndex(x=>x[0]===r))}</div></div>
  <div class="fl-section fl-split"><div><h2>增加训练图的收益</h2><p>固定秩 8，按原图来源组抽样，保留每组全部九个版本。</p>
- ${tabular(['来源组','训练图片','平均 Macro-F1'],['pct10','pct30','pct50','rank8'].map(k=>[a[k][0]/9,int(a[k][0]),pc(a[k][1])]))}</div>
- <div><h2>低秩更新的边界</h2><p>同样使用冻结的特征，线性探针三次平均为 96.32%，秩 8 的 LoRA 为 95.68%。对固定种子 42 的模型按测试来源配对重抽，探针减 LoRA 的 95% 区间为 −0.97 至 +0.67 个百分点，包含零。</p>
+ ${tabular(['来源组','训练图片','平均 综合得分'],['pct10','pct30','pct50','rank8'].map(k=>[a[k][0]/9,int(a[k][0]),pc(a[k][1])]))}</div>
+ <div><h2>两种训练方法的比较</h2><p>同样使用冻结的特征，线性探针三次平均为 96.32%，秩 8 的 LoRA 为 95.68%。对固定种子 42 的模型按测试来源配对重抽，探针减 LoRA 的 95% 区间为 −0.97 至 +0.67 个百分点，包含零。</p>
  <p>对六个类别同时加上相同分数，类别排序不变。减去六类均值后，更新矩阵最多有五个独立方向。因此，继续增加秩并不保证分类效果会提高。</p>
- <details><summary>查看决策公式与验证</summary><p>设图像特征为 h，单位化文本矩阵为 T，原投影为 W，更新为 BA。六个分数共享一个正温度与图像范数，因此取首选类别等价于计算 argmax T(W+BA)h。中心化矩阵 H = I − 11ᵀ/6 满足 rank(HTBA) ≤ min(5, r)。</p><p>八档秩各训练三个种子，共 64,752 次测试预测，折叠前后首选类别完全一致。这个等价关系仅针对类别排序，归一化依然影响训练损失与展示的分数。</p></details></div></div>`
+ <p>这组实验记录了不同设置的结果，方便比较训练参数多少与识别效果的关系。</p></div></div>`
 }
 function render(){
- const tabs=['模型对照','拍摄条件','同源泄漏','低秩适配']
- $lab().innerHTML=`<div class="fl-head"><div><h1>模型评测</h1><p>公开测试集　2,698 张图，1,310 组来源</p></div>
+ const tabs=['模型对照','拍摄条件','重复照片','训练方法','实拍测试']
+ $lab().innerHTML=`<div class="fl-head"><div><h1>模型评测</h1><p>${state.tab===4?'实拍照片测试 · 两组照片分别比较':'公开测试集　2,698 张图，1,310 组来源'}</p></div>
  <div class="fl-tabs">${tabs.map((name,i)=>action('tab',i,name,state.tab===i)).join('')}</div></div>
- <div id="fl-body">${[overview,stress,contamination,capacity][state.tab]()}</div>`
+ <div id="fl-body">${[overview,stress,contamination,capacity,window.renderExternalStudy][state.tab]()}</div>`
 }
 function download(){
- const data=[['模型','Macro-F1','准确率','腐坏召回率','正常误报率','漏报','误报'],...rows().map((m,i)=>[methods[i],m.macro,m.acc,m.recall,m.fpr,1534-m.tp,m.fp])]
+ const data=[['模型','综合得分','准确率','腐坏识别率','正常误报率','漏报','误报'],...rows().map((m,i)=>[methods[i],m.macro,m.acc,m.recall,m.fpr,1534-m.tp,m.fp])]
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+data.map(r=>r.join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download='FreshLens-evaluation.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)
 }
 window.showStudy=()=>{

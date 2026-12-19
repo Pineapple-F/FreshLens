@@ -1,17 +1,17 @@
 """Build ONNX for browser inference. Reconstruct Grad-CAM for the predicted CNN class."""
 from pathlib import Path
-import sys
+import sys,argparse,json
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from serve import Engine
 from core import *
 from experiment import logits
 from onnxruntime.quantization import quantize_dynamic,QuantType
 class Bundle(nn.Module):
- def __init__(self,engine):
+ def __init__(self,engine,adapter='original'):
     super().__init__()
     self.cnn=engine.net
     self.vis=engine.vis.float().cpu()
-    self.H=engine.head;self.A=engine.adapter
+    self.H=engine.head;self.A=engine.get_adapter(adapter)
  def forward(self,small,large):
     f=self.cnn[:11](small)
     u=self.cnn[11:14](f)
@@ -26,10 +26,15 @@ class Bundle(nn.Module):
     scores=torch.cat([z,logits(h,self.H),logits(h,self.H,self.A)]).softmax(1)
     return scores,cam/(cam.max()+1.e-9)
 if __name__=='__main__':
- out=Path(sys.argv[1]);out.mkdir(exist_ok=True,parents=True)
- net=Bundle(Engine()).eval()
+ parser=argparse.ArgumentParser(description=__doc__)
+ parser.add_argument('out',type=Path)
+ parser.add_argument('--adapter',choices=['original','domain'],default='original')
+ args=parser.parse_args()
+ out=args.out;out.mkdir(exist_ok=True,parents=True)
+ net=Bundle(Engine(),args.adapter).eval()
  torch.onnx.export(net,(torch.zeros(1,3,96,96),torch.zeros(1,3,224,224)),out/'model.onnx',input_names=['small','large'],output_names=['scores','cam'],opset_version=17,dynamo=False)
  quantize_dynamic(str(out/'model.onnx'),str(out/'q.onnx'),weight_type=QuantType.QInt8,op_types_to_quantize=['MatMul','Gemm'])
+ (out/'export.json').write_text(json.dumps({'model_variant':args.adapter,'quantized':True}),encoding='utf-8')
  b=(out/'q.onnx').read_bytes()
  size=16*1024**2
  for i in range(0,len(b),size):(out/f'part{i//size}.bin').write_bytes(b[i:i+size])
