@@ -21,9 +21,24 @@ const output=path.join(root,'tmp/mobile');
  try{
  await page.goto(base);await page.locator('#serviceStatus').filter({hasText:'已就绪'}).waitFor();
  await checkLayout('home-390');await shot('01-home-390');
- assert.deepEqual(await page.locator('nav a').allTextContents(),['我的果篮','测试照片','出入记录','模型评测','预测档案']);
+ assert.deepEqual(await page.locator('nav a').allTextContents(),['我的果篮','测试照片','模型评测','预测档案']);
  assert(await page.locator('#home #pantry').isVisible());assert(await page.locator('#demo').isVisible());
  assert.equal(await page.locator('#home [data-shelf]').count(),0);assert.equal(await page.locator('#home #gallery').count(),0);
+ assert.deepEqual((await page.locator('#homeViews button').allTextContents()).map(x=>x.trim()),['果篮库存','出入记录']);
+ assert.equal(await page.locator('#homeViews [data-home-tab="stock"]').getAttribute('aria-pressed'),'true');
+ assert.equal(await page.locator('#homeViews [data-home-tab="history"]').getAttribute('aria-pressed'),'false');
+ assert(await page.locator('#homeStock').isVisible());assert(await page.locator('#pantry').isVisible());assert(await page.locator('#history').isHidden());
+ assert.equal((await page.locator('nav a.on').innerText()).trim(),'我的果篮');
+ await page.locator('#homeViews [data-home-tab="history"]').tap();await page.locator('#history').waitFor({state:'visible'});
+ assert(await page.locator('#history').isVisible());assert.equal(await page.locator('#homeStock').isVisible(),false);
+ assert.equal((await page.locator('nav a.on').innerText()).trim(),'我的果篮');
+ assert.equal(await page.locator('#homeViews [data-home-tab="history"]').getAttribute('aria-pressed'),'true');
+ assert.equal(await page.locator('#homeViews [data-home-tab="stock"]').getAttribute('aria-pressed'),'false');
+ await page.locator('#homeViews [data-home-tab="stock"]').tap();await page.locator('#homeStock').waitFor({state:'visible'});
+ assert(await page.locator('#homeStock').isVisible());assert(await page.locator('#pantry').isVisible());assert(await page.locator('#history').isHidden());
+ assert.equal((await page.locator('nav a.on').innerText()).trim(),'我的果篮');
+ assert.equal(await page.locator('#homeViews [data-home-tab="stock"]').getAttribute('aria-pressed'),'true');
+ assert.equal(await page.locator('#homeViews [data-home-tab="history"]').getAttribute('aria-pressed'),'false');
  for(const width of [320,360,390,430,768]){
   await page.setViewportSize({width,height:844});
   for(const route of ['home','stock','photos','history','archive','lab','photo/10001','photo/2326']){
@@ -77,7 +92,11 @@ const output=path.join(root,'tmp/mobile');
  await page.goto(base+'/#home');await page.locator('#home').waitFor({state:'visible'});
  await page.goto(base+'/#test');await page.waitForTimeout(80);await page.locator('#photos').waitFor({state:'visible'});
  assert.equal(await page.locator('#views button[data-shelf="test"]').getAttribute('aria-pressed'),'true');
- await page.goto(base+'/#stock');assert(await page.locator('#home').isVisible());assert(await page.locator('#pantry').isVisible());
+ await page.goto(base+'/#stock');assert(await page.locator('#home').isVisible());assert(await page.locator('#pantry').isVisible());assert(await page.locator('#homeStock').isVisible());assert(await page.locator('#history').isHidden());
+ assert.equal(await page.locator('#homeViews [data-home-tab="stock"]').getAttribute('aria-pressed'),'true');
+ await page.goto(base+'/#history');await page.locator('#history').waitFor({state:'visible'});assert(await page.locator('#home').isVisible());assert(await page.locator('#homeStock').isHidden());
+ assert.equal(await page.locator('#homeViews [data-home-tab="history"]').getAttribute('aria-pressed'),'true');assert.equal((await page.locator('nav a.on').innerText()).trim(),'我的果篮');
+ await checkLayout('history-direct-390');
  await page.goto(base+'/#photo/10001');await page.locator('#photo').waitFor({state:'visible'});
  assert.equal((await page.locator('#photoTitle').innerText()).trim(),'实景 01');
  assert.equal(await page.locator('#scan').isVisible(),false);
@@ -102,7 +121,7 @@ const output=path.join(root,'tmp/mobile');
  await page.getByRole('button',{name:'收起提示',exact:true}).tap();assert(await page.locator('#uploadProgress').isHidden());
  await page.locator('#qty').fill('3');await page.locator('#place').fill('移动验收果盘');await page.getByRole('button',{name:'确认入库',exact:true}).tap();
  await page.waitForURL('**/#home');assert.match(await page.locator('#inventory').innerText(),/3 件/);await checkLayout('home-with-data-390');await shot('04-inventory-390');
- await page.getByRole('link',{name:'出入记录',exact:true}).tap();
+ await page.locator('#homeViews [data-home-tab="history"]').tap();await page.locator('#history').waitFor({state:'visible'});
  const download=page.waitForEvent('download');await page.getByRole('button',{name:'备份 JSON',exact:true}).tap();const backup=await download;const backupPath=path.join(output,'backup.json');await backup.saveAs(backupPath);
  const json=JSON.parse(await fs.readFile(backupPath,'utf8'));assert.equal(json.inventory.items[0].n,3);
  await page.goto(base+'/#stock');await page.locator('[data-out]').first().tap();await page.getByRole('button',{name:'确认取出',exact:true}).tap();
@@ -127,7 +146,7 @@ const output=path.join(root,'tmp/mobile');
  await page.locator('#camera').setInputFiles(path.join(root,'static/10003.jpg'));await page.locator('#uploadTitle').filter({hasText:'1 张成功'}).waitFor();await page.locator('#serial').filter({hasText:'上传照片'}).waitFor();
  await page.setViewportSize({width:844,height:390});await page.goto(base+'/#stock');await checkLayout('landscape-stock');
  assert.deepEqual(errors,[]);
- await fs.writeFile(path.join(root,'results/mobile_acceptance.json'),JSON.stringify({passed:true,engine:await browser.version(),environment:'Desktop Chromium mobile/touch emulation, not a physical Android or iOS device',viewports:[320,360,390,430,768],flows:['photos tabs, sources, independent detail view, perturbations, filters and scroll return','direct photo routes, invalid photo fallback, prev/next navigation and #scan fallback','domain upload','original upload','confirm intake','take out','JSON backup','restore','reload persistence','CSV export','invalid backup rejection without inventory loss','Chinese invalid image feedback','dismissible and auto-collapsing completion','mixed-batch network failure retry preserves success','mobile capture input processing without camera hardware'],layout,consoleErrors:errors},null,2));
+ await fs.writeFile(path.join(root,'results/mobile_acceptance.json'),JSON.stringify({passed:true,engine:await browser.version(),environment:'Desktop Chromium mobile/touch emulation, not a physical Android or iOS device',viewports:[320,360,390,430,768],flows:['home stock/history subpages and nav highlight','photos tabs, sources, independent detail view, perturbations, filters and scroll return','direct photo routes, invalid photo fallback, prev/next navigation and #scan fallback','domain upload','original upload','confirm intake','take out','JSON backup','restore','reload persistence','CSV export','invalid backup rejection without inventory loss','Chinese invalid image feedback','dismissible and auto-collapsing completion','mixed-batch network failure retry preserves success','mobile capture input processing without camera hardware'],layout,consoleErrors:errors},null,2));
  console.log('MOBILE ACCEPTANCE PASSED',layout.length,'layout checks');
  }catch(error){await shot('failure');await fs.writeFile(path.join(output,'failure.txt'),error.stack);console.error(error);process.exitCode=1;}
  finally{await context.close();await browser.close();}

@@ -21,7 +21,7 @@ let timer
 function notify(s,persist=false){clearTimeout(timer);$('toast').textContent=s;$('toast').hidden=false;if(busy&&$('uploadDetail'))$('uploadDetail').textContent=s;if(!persist)timer=setTimeout(()=>$('toast').hidden=true,3400)}
 function modal(html){$('detail').innerHTML=html;$('modal').showModal()}
 function about(){
- modal('<h2>如何使用鲜知</h2><h3>拍照、核对、入库</h3><p>支持苹果、香蕉和橙子。每张照片拍一种水果，尽量拍全。识别后核对品种、外观和数量，点击确认入库。</p><h3>取出和复查</h3><p>在库存中选择一批水果，可以取出、修改数量，或换张照片重新检查。出入记录里可以撤销本次打开页面后的最近操作。</p><h3>查看识别结果</h3><p>页面会比较几个模型的结果。点开详细分数，可以查看各类别的得分；图片对照可以查看模型关注的位置。</p><h3>照片和测试</h3><p>『测试照片』页有 24 张实景照片和 60 张测试样图。点击照片进入独立详情页，只查看模型结果、热力图与扰动效果，不在详情页进行库存操作；自己上传的照片仍在识别结果对比页核对后入库。实拍照片测试使用 Sultana 和 FruitVision 数据，来源链接在测试页中。</p><h3>保存库存</h3><p>库存保存在当前浏览器。可以在出入记录中下载备份，再在其他设备恢复。'+(window.FRESH_STATIC?'当前页面用于查看样例。':window.freshPredict?'上传的照片在当前设备处理。':'上传的照片由当前网站的识别服务处理。')+'</p>')
+ modal('<h2>如何使用鲜知</h2><h3>拍照、核对、入库</h3><p>支持苹果、香蕉和橙子。每张照片拍一种水果，尽量拍全。识别后核对品种、外观和数量，点击确认入库。</p><h3>取出和复查</h3><p>在库存中选择一批水果，可以取出、修改数量，或换张照片重新检查。「我的果篮」的出入记录子页面里可以撤销本次打开页面后的最近操作。</p><h3>查看识别结果</h3><p>页面会比较几个模型的结果。点开详细分数，可以查看各类别的得分；图片对照可以查看模型关注的位置。</p><h3>照片和测试</h3><p>『测试照片』页有 24 张实景照片和 60 张测试样图。点击照片进入独立详情页，只查看模型结果、热力图与扰动效果，不在详情页进行库存操作；自己上传的照片仍在识别结果对比页核对后入库。实拍照片测试使用 Sultana 和 FruitVision 数据，来源链接在测试页中。</p><h3>保存库存</h3><p>库存保存在当前浏览器。可以在「我的果篮」的出入记录中下载备份，再在其他设备恢复。'+(window.FRESH_STATIC?'当前页面用于查看样例。':window.freshPredict?'上传的照片在当前设备处理。':'上传的照片由当前网站的识别服务处理。')+'</p>')
 }
 const readStore=()=>{try{const value=JSON.parse(localStorage.getItem('fresh.v1'));return value?FreshStore.validate(value):{items:[],log:[],events:[]}}catch{setTimeout(()=>notify('库存数据无法读取，请使用备份恢复。原数据未删除。'),0);return {items:[],log:[],events:[]}}}
 let stock=readStore(),current,variant='clean',view='raw',batch=[],serial=0,busy=false
@@ -507,6 +507,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||b.closest('#lab'))return
  const d=b.dataset
  if(d.act)actions[d.act]?.()
+ if(d.homeTab)goHomeTab(d.homeTab)
  if(d.shelf)goPhotos(d.shelf)
  if(d.galleryError!=null){mistake=mistake===+d.galleryError?-1:+d.galleryError;showGallery()}
  if(d.galleryFruit!=null){selectedFruit=+d.galleryFruit;showGallery()}
@@ -529,10 +530,18 @@ document.addEventListener('click',e=>{
  if(d.add){manage(null);$('kindFruit').value=d.add}
  if(d.step){if(+d.step===1)$('qty').stepUp();else $('qty').stepDown();$('qty').dispatchEvent(new Event('input'))}
 })
+function renderHome(){
+ document.querySelectorAll('#homeViews button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.homeTab===homeTab)))
+ $('homeStock').hidden=homeTab!=='stock'
+ $('history').hidden=homeTab!=='history'
+ if(homeTab==='history')historyView()
+ else basket()
+}
 function navigate(){
  const id=location.hash.slice(1),match=/^photo\/(\d+)$/.exec(id)
  if(id==='photo'||(id.startsWith('photo/')&&!match)){location.hash='photos';return}
- const route=id==='photos'||id==='test'?'photos':match?'photo':['scan','history','archive','lab'].includes(id)?id:'home'
+ const route=id==='photos'||id==='test'?'photos':match?'photo':['scan','archive','lab'].includes(id)?id:'home'
+ homeTab=id==='history'?'history':'stock'
  const fromPhoto=!$('photo').hidden
  if(route==='photo'&&!examples[+match[1]]){location.hash='photos';return}
  if(route==='scan'&&!current){location.hash='home';return}
@@ -544,7 +553,7 @@ function navigate(){
  const navRoute=route==='photo'?'photos':route==='scan'?'home':route
  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.hash==='#'+navRoute))
  if(route!=='scan')$('selection').replaceChildren();else if(!$('selection').children.length)show('clean')
- if(route==='home'){target=null;basket()}
+ if(route==='home'){target=null;renderHome()}
  if(route==='photos')renderPhotos()
  if(route==='photo'){
   const n=+match[1]
@@ -556,7 +565,6 @@ function navigate(){
   }
   renderPhotoDetail()
  }
- if(route==='history')historyView()
  if(route==='lab')window.showStudy?.()
  if(route==='archive')archive()
  if(route!=='scan'&&!busy&&!lastFailedFiles.length)$('uploadProgress').hidden=true
@@ -588,11 +596,18 @@ function sampleWeek(){
  return {items:rows.reverse(),events,log}
 }
 // Preset photographs are available on first visit. Only confirmed lots affect stock.
-let shelf='fruit',selectedFruit=-1,selectedMatch=0,mistake=-1
+let shelf='fruit',selectedFruit=-1,selectedMatch=0,mistake=-1,homeTab='stock'
 let photoIds=[],returnY=0,photoFromList=false
 function goHome(){
+ homeTab='stock'
  if(location.hash==='#home')navigate()
  else location.hash='home'
+}
+function goHomeTab(tab){
+ homeTab=tab==='history'?'history':'stock'
+ const hash=homeTab==='history'?'history':'home'
+ if(location.hash==='#'+hash){if(!$('home').hidden)renderHome();else navigate()}
+ else location.hash=hash
 }
 function goPhotos(tab='fruit'){
  const next=tab==='test'?'test':'fruit'

@@ -116,7 +116,7 @@ function contamination(){
  <h2>测试原图的增强版本出现在训练集</h2>
  <p>以这组苹果图为例，原图用于测试，旋转和翻转后的照片出现在训练目录。我们按类别与原始文件名分组，保留 2,698 张测试图，排除训练目录中 9,092 张同源图片。</p>
  <p>每轮取 162 张独立图片，与 162 张来自测试来源的其他版本配对，逐张匹配品种、外观和增强方式。两次训练共用初始化、顺序和验证规则。</p></div>
- <div class="fl-variants">${[31,'rotated','vertical'].map((n,i)=>'<figure><img src="'+path(n)+'" alt=""><figcaption>'+['测试原图','训练图旋转 45°','训练图上下翻转'][i]+'</figcaption></figure>').join('')}</div></div>
+ <div class="fl-variants">${[31,'rotated','vertical'].map((n,i)=>'<figure><img src="'+path(n)+'" alt=""><figcaption>'+['测试原图','训练图旋转 45°','训练图左右翻转'][i]+'</figcaption></figure>').join('')}</div></div>
  <div class="fl-section">${title('100 次配对实验',picks('score',['综合得分','准确率'],which))}
  ${tabular(['评测范围','独立训练','同源训练','变化 / 百分点','均值差 95% 区间'],['target','other','all'].map((v,i)=>{
  const get=m=>o[v+'_'+m+'_'+metric],chg=get('delta')
