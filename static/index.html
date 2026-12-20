@@ -11,13 +11,17 @@
 <body>
 <header>
 <a class="brand" href="#home"><svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true"><path d="M21 13Q21 1 5 3Q8 16 21 13" fill="#668544"/><path d="M24 13Q23 1 41 1Q41 16 24 13" fill="#194731"/><path d="M22 15C42 9 48 26 36 39Q29 46 22 43Q14 46 8 39C-3 21 7 11 22 15" fill="#ec5926"/><path d="M11 25Q13 20 17 20" stroke="#ffe4c4" stroke-width="2.7" stroke-linecap="round" fill="none"/></svg>鲜知 <i>FreshLens</i></a>
-<nav aria-label="主要导航"><a href="#home">我的果篮</a><a href="#photos">测试照片</a><a href="#history">出入记录</a><a href="#lab">模型评测</a><a href="#archive">预测档案</a></nav>
+<nav aria-label="主要导航"><a href="#home">我的果篮</a><a href="#photos">测试照片</a><a href="#lab">模型评测</a><a href="#archive">预测档案</a></nav>
 <button class="about" data-act="about">使用说明 <i>?</i></button>
 </header>
 <input type="file" id="file" accept="image/png,image/jpeg,image/webp" multiple hidden>
 <input type="file" id="camera" accept="image/*" capture="environment" hidden>
 <input type="file" id="backupFile" accept="application/json,.json" hidden>
 <main id="home">
+<div class="basketTabs">
+<div id="homeViews"><button data-home-tab="stock" aria-pressed="true">果篮库存</button><button data-home-tab="history" aria-pressed="false">出入记录</button></div>
+</div>
+<div id="homeStock">
 <div class="hero" id="hero">
 <div class="greet"><h1>我的果篮</h1><p id="homebrief"></p>
 <div class="actions"><button id="upload" class="solid" data-act="upload"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>拍照或选图</button><button class="textlink" data-act="manual">手动添加 ＋</button></div>
@@ -30,6 +34,8 @@
 <div id="demoInfo" hidden>示例果篮　仅供体验，操作不会改动个人记录。<button data-act="demo" class="under">退出体验</button></div>
 <div class="homeTools"><button data-act="demo" id="demo">体验示例果篮 ↗</button></div>
 <div class="pantry" id="pantry"><section id="overview"></section><section id="inventory"></section></div>
+</div>
+<section id="history" hidden></section>
 </main>
 <main id="photos" hidden>
 <div class="intro"><div><h1>测试照片</h1><p>查看果篮实景照片和公开测试样图，点击照片进入独立详情页查看模型分析结果。</p></div></div>
@@ -73,7 +79,7 @@
 <div class="science"><div><h3>分类详情</h3><div id="trace"></div><button id="export" data-act="export" class="under">下载分数 CSV ↓</button></div>
 <div><h3>改变拍摄条件</h3><p>点选一种变化，拖动上方照片的分界线。这里比较同一张图在不同条件下的预测，库存只记录原图。</p><div class="tools" id="filters"></div><a href="#lab" class="under">查看完整评测 ↗</a></div></div></details>
 </main>
-<main id="lab" hidden></main><main id="archive" hidden></main><main id="history" hidden></main>
+<main id="lab" hidden></main><main id="archive" hidden></main>
 <footer><span>FreshLens　/　<button data-act="credits" class="under">图片许可</button></span><span>拍照检查水果，核对后记录数量和外观。</span></footer>
 <dialog id="modal"><button data-act="close" class="close" aria-label="关闭">×</button><div id="detail"></div></dialog>
 <div id="toast" role="status" hidden></div>
