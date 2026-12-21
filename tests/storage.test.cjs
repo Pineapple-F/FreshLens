@@ -1,6 +1,13 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 require('../static/storage.js');
+test('preserves legacy and four-model scores, rejects other widths',()=>{
+ for(const n of [2,3,4,5]){
+  const input=valid();input.items[0].scores=Array.from({length:n},()=>[0,0,1,0,0,0]);
+  if(n===3||n===4)assert.deepEqual(FreshStore.validate(input).items[0].scores,input.items[0].scores);
+  else assert.throws(()=>FreshStore.validate(input));
+ }
+});
 const valid=()=>({items:[{id:0,n:3,date:'2026-12-19',place:'果盘'}],log:[]});
 test('legacy inventories retain quantities and receive optional defaults',()=>{
  const r=FreshStore.validate(valid());assert.equal(r.items[0].n,3);assert.deepEqual(r.events,[]);

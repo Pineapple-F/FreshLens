@@ -14,8 +14,14 @@ for i,r in enumerate(rows):
  p.append(sess.run(['scores'],x)[0].argmax(1).tolist())
  if i%250==0:print(i,flush=True)
 stats={}
-for i,k in enumerate(['cnn','zero','lora']):
+methods=['cnn','zero','lora']
+if len(p[0])==4:
+ domain=json.loads((R/'domain_kaggle.json').read_text(encoding='utf8'))
+ assert domain['files']==[r['file'] for r in rows]
+ for row,label in zip(rows,domain['test']['pred']):row['domain']=ZH[label]
+ methods.append('domain')
+for i,k in enumerate(methods):
  pred=np.array(p)[:,i]
  stats[k]=dict(metric=metric(y,pred),n_changed=int(sum(ZH[z]!=r[k] for z,r in zip(pred,rows))))
  print(k,stats[k]['n_changed'],stats[k]['metric']['macro'])
-save('onnx_parity.json',dict(stats=stats,pred=p))
+save('onnx_parity_four.json' if len(methods)==4 else 'onnx_parity.json',dict(stats=stats,pred=p))

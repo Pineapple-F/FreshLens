@@ -202,7 +202,7 @@ window.showStudy=()=>{
  const k=b.dataset.fl,n=+b.dataset.flv
  switch(k){
  case 'inspect':window.inspectSample(n);return
- case 'cell':window.openArchive({model:state.matrix,truth:Math.floor(n/6),pred:n%6});return
+ case 'cell':window.openArchive({model:keys[state.matrix],truth:Math.floor(n/6),pred:n%6});return
  case 'csv':download();return
  case 'case':state.case=n;by('case').innerHTML=example();return
  case 'baseline':state.baseline=n;state.case=cases[n][0];by('vs').innerHTML=contrast();return

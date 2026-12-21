@@ -35,12 +35,12 @@ npx wrangler pages deploy dist --project-name YOUR_PROJECT_NAME --branch main
 ```sh
 python -m pip install onnx==1.19.1 onnxruntime==1.32.0
 npm install --prefix cloud onnxruntime-web@1.22.0
-python cloud/browser_model.py cloud/weights
+python cloud/browser_model.py cloud/weights --adapter both
 python cloud/build.py cloud/weights cloud cloud/dist
 python cloud/parity.py cloud/weights/q.onnx /path/to/dataset
 ```
 
-最后一步是可选的量化一致性核验，输入数据集与训练相同。模型以 4 MiB 分片传送。脚本按实际大小生成 model/manifest.json，记录每片大小与 SHA-256；浏览器按清单加载，支持并发限制、失败重试和版本缓存。模型推理在浏览器完成。网络只提供静态资源，设备内存不足时可改用 Python 推理或离线样例。
+此版网页需要四模型 ONNX 包，旧版单适配器构建需重新导出。上传时共享同一次视觉编码，同时输出原始版和改进版，默认使用改进版预填。最后一步是可选的量化一致性核验，输入数据集与训练相同。模型以 4 MiB 分片传送。脚本按实际大小生成 model/manifest.json，记录每片大小与 SHA-256；浏览器按清单加载，支持并发限制、失败重试和版本缓存。模型推理在浏览器完成。网络只提供静态资源，设备内存不足时可改用 Python 推理或离线样例。
 
 框架许可证与来源见 dist 下的 ONNX-LICENSE.txt、CLIP-LICENSE.txt，ONNX Runtime Web 版本为 1.22.0。模型来源见主 README。
 

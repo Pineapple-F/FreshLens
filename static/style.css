@@ -102,7 +102,7 @@ dialog{border-radius:12px;width:min(490px,94vw);padding:36px}dialog:has(.zoom),d
 .sceneTools button[aria-pressed=true]{color:var(--forest);border-color:var(--forest);font-weight:650}
 .sceneTools b{font-weight:550}
 .photoSource{color:var(--dim);font-size:14px;line-height:1.45;white-space:normal;min-width:0;max-width:100%;overflow-wrap:anywhere}
-.modelTotals{display:grid;grid-template-columns:1.12fr repeat(3,1fr);align-items:center;gap:clamp(18px,3vw,46px);margin-bottom:20px;padding:12px 21px 13px;background:#eeefe5}
+.modelTotals{display:grid;grid-template-columns:1.12fr repeat(4,1fr);align-items:center;gap:clamp(18px,3vw,46px);margin-bottom:20px;padding:12px 21px 13px;background:#eeefe5}
 .modelTotals h2{font-size:17px;color:var(--forest);font-weight:650}
 .modelTotals small{color:var(--dim);font-size:13px;white-space:nowrap;font-weight:450}
 .modelTotals button{display:grid;grid-template-columns:1fr auto;text-align:left;gap:4px 8px;align-items:center;min-width:0;font-size:15px}
@@ -142,7 +142,7 @@ dialog{border-radius:12px;width:min(490px,94vw);padding:36px}dialog:has(.zoom),d
 #home .dismiss{color:var(--accent)}
 #report,#detailReport{margin:12px 0 16px}
 @media(max-width:1199px){.sceneGrid{grid-template-columns:repeat(3,minmax(0,1fr))}.modelTotals{gap:22px}.modelRow{font-size:14px}}
-@media(max-width:970px){.modelTotals{grid-template-columns:repeat(3,1fr);gap:10px 25px}.modelTotals>div{display:flex;align-items:center;gap:12px;grid-column:1/-1}.modelTotals h2{font-size:15px}#compare .modelRow,#detailCompare .modelRow{font-size:15px}.sceneGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.modelRow{font-size:16px}}
+@media(max-width:970px){.modelTotals{grid-template-columns:repeat(2,1fr);gap:10px 25px}.modelTotals>div{display:flex;align-items:center;gap:12px;grid-column:1/-1}.modelTotals h2{font-size:15px}#compare .modelRow,#detailCompare .modelRow{font-size:15px}.sceneGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.modelRow{font-size:16px}}
 @media(max-width:780px){.sceneTools{gap:10px}.sceneTools>div{gap:14px}.sceneTools>div+div{padding-left:16px}#views button,#homeViews button{font-size:16px}.modelRow{font-size:14px}#views,#homeViews{gap:21px}}
 @media(max-width:680px){
 #hero:not(.over){background-size:cover;background-position:42% 50%;margin:8px 0 0;border-radius:10px}
