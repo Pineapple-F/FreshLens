@@ -31,7 +31,7 @@ const pc=x=>(x*100).toFixed(2)+'%';
   page.on('response',response=>{if(response.status()>=400&&response.url().startsWith(base))errors.push(response.status()+' '+response.url());});
   await fs.mkdir(shots,{recursive:true});
   await page.goto(base+'/#lab',{waitUntil:'domcontentloaded'});
-  await page.locator('[data-fl="tab"][data-flv="4"]').click();
+  await page.getByRole('button',{name:'实拍测试',exact:true}).click();
   const card=page.locator('.householdCard');
   await card.getByRole('heading',{name:'家庭场景照片测试',exact:true}).waitFor();
   assert.equal(await card.locator('.externalCount strong').innerText(),'240');
@@ -74,7 +74,7 @@ const pc=x=>(x*100).toFixed(2)+'%';
   const offline=await context.newPage();
   offline.on('pageerror',error=>errors.push('offline: '+error.message));
   await offline.goto(require('node:url').pathToFileURL(path.join(root,'cloud/offline.html')).href+'#lab',{waitUntil:'domcontentloaded'});
-  await offline.locator('[data-fl="tab"][data-flv="4"]').click();
+  await offline.getByRole('button',{name:'实拍测试',exact:true}).click();
   const offlineCard=offline.locator('.householdCard');
   assert.equal(await offlineCard.locator('img').count(),12);
   for(const img of await offlineCard.locator('img').all()){
