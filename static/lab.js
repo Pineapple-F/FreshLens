@@ -77,7 +77,7 @@ function confusion(){
  const i=state.matrix,cm=rows()[i].cm
  const units=['张数','行占比'],short=['鲜苹果','鲜香蕉','鲜橙子','坏苹果','坏香蕉','坏橙子']
  const misses=cm.slice(3).map(row=>row.slice(0,3).reduce((a,b)=>a+b,0)),total=misses.reduce((a,b)=>a+b,0)
- return `${title('六类预测去向',picks('matrix',methods,i))}
+ return `${title('六类预测去向',picks('matrix',state.tab===4?methods.slice(0,3):methods,i))}
  <div class="fl-split"><div><p>行是数据标注，列是模型预测。点击非零数字，查看对应记录。</p>
  ${tabular(['标注 / 预测',...short],cm.map((row,y)=>[kinds[y],...row.map((v,x)=>{
  const f=v/row.reduce((a,b)=>a+b,0),shade=f**.52
@@ -155,11 +155,41 @@ function capacity(){
  <p>对六个类别同时加上相同分数，类别排序不变。减去六类均值后，更新矩阵最多有五个独立方向。因此，继续增加秩并不保证分类效果会提高。</p>
  <p>这组实验记录了不同设置的结果，方便比较训练参数多少与识别效果的关系。</p></div></div>`
 }
+function kaggle(){
+ const data=rows().slice(0,3),names=methods.slice(0,3)
+ const counts=data[0].cm.map(row=>row.reduce((a,b)=>a+b,0))
+ const rotten=counts.slice(3).reduce((a,b)=>a+b,0)
+ function compare(columns){
+  return tabular(['模型',...columns.map(c=>c[0])],data.map((m,i)=>[names[i],...columns.map(([,get,best=Math.max,format=pc])=>{
+   const v=get(m),value=format(v)
+   return v===best(...data.map(get))?`<strong class="kaggleBest">${value}</strong>`:value
+  })]))
+ }
+ return `<section class="externalCard">
+ <div class="externalHeading"><div><span class="measuredBadge">Kaggle · 官方测试集</span>
+ <h2>Fruits Fresh and Rotten for Classification</h2></div>
+ <div class="externalCount"><strong>${int(data[0].n)}</strong><span>张测试照片</span></div></div>
+ <p>这是项目训练所用数据集的官方测试部分。三种方法使用相同的照片，同时判断水果品种和新鲜度。各列最优值以绿色加粗标出。</p>
+ <p class="mobileTableHint">左右滑动表格，查看完整指标 ↔</p>
+ ${compare([['准确率 ↑',m=>m.acc],['综合得分（Macro-F1）↑',m=>m.macro],['腐坏识别率 ↑',m=>m.recall],['正常误报率 ↓',m=>m.fpr,Math.min],['漏报 / 张',m=>rotten-m.tp,Math.min,int],['误报 / 张',m=>m.fp,Math.min,int]])}
+ <div class="externalClasses">${kinds.map((label,i)=>`<div><span>${label}</span><b>${counts[i]}</b></div>`).join('')}</div>
+ <div class="externalFoot"><a href="https://www.kaggle.com/datasets/sriramr/fruits-fresh-and-rotten-for-classification" target="_blank" rel="noopener">数据来源 · Kaggle / sriramr ↗</a></div>
+ </section>
+ <section class="fl-section"><h2>各类别 F1 分数</h2>
+ ${compare(kinds.map((label,i)=>[label,m=>m.f1[i]]))}</section>
+ <div id="fl-conf" class="fl-section">${confusion()}</div>
+ <section class="fl-section"><h2>测试样图</h2><p>点击照片，查看三种方法的预测详情。</p>
+ <div class="householdGallery kaggleSamples">${kinds.map((label,i)=>{
+  const n=catalogue.find(id=>experiment.examples[id].label===i)
+  return `<figure><a href="#photo/${n}"><img loading="lazy" src="${path(n)}" alt="${label}"><figcaption>${label} · ${n} ↗</figcaption></a></figure>`
+ }).join('')}</div></section>`
+}
 function render(){
- const tabs=['模型对照','拍摄条件','重复照片','训练方法','实拍测试']
- $lab().innerHTML=`<div class="fl-head"><div><h1>模型评测</h1><p>${state.tab===4?'实拍照片测试 · 两组照片分别比较':'公开测试集　2,698 张图，1,310 组来源'}</p></div>
+ const tabs=['模型对照','拍摄条件','重复照片','训练方法','公开测试集测试','实拍测试']
+ if(state.tab===4&&state.matrix===3)state.matrix=2
+ $lab().innerHTML=`<div class="fl-head"><div><h1>模型评测</h1><p>${state.tab===5?'实拍照片测试 · 两组照片分别比较':'公开测试集　2,698 张图，1,310 组来源'}</p></div>
  <div class="fl-tabs">${tabs.map((name,i)=>action('tab',i,name,state.tab===i)).join('')}</div></div>
- <div id="fl-body">${[overview,stress,contamination,capacity,window.renderExternalStudy][state.tab]()}</div>`
+ <div id="fl-body">${[overview,stress,contamination,capacity,kaggle,window.renderExternalStudy][state.tab]()}</div>`
 }
 function download(){
  const data=[['模型','综合得分','准确率','腐坏识别率','正常误报率','漏报','误报'],...rows().map((m,i)=>[methods[i],m.macro,m.acc,m.recall,m.fpr,1534-m.tp,m.fp])]

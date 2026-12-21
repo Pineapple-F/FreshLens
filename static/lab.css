@@ -143,3 +143,9 @@
 #lab .fl-find .fl-label span{color:var(--dim);font-size:14px}
 #lab .fl-find h2{margin-top:16px}
 #lab .fl-results td:first-child{white-space:nowrap}
+#lab .kaggleBest{color:var(--forest);font-weight:750}
+#lab .kaggleSamples{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:700px){
+ #lab .fl-tabs{display:grid;grid-template-columns:repeat(3,1fr)}
+ #lab .kaggleSamples{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
