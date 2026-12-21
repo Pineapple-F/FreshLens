@@ -14,7 +14,7 @@
    if(!string(o.place??'',40)||!date.test(o.date)||!string(o.name??'',255))throw Error('备份中的日期或文字字段无效。');
    for(const k of ['due','checked'])if(o[k]&&!date.test(o[k]))throw Error('备份中的复查日期无效。');
    if(o.src&&(!string(o.src,150000)||!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(o.src)))throw Error('备份中的缩略图无效。');
-   if(o.scores&&(!Array.isArray(o.scores)||o.scores.length!==3||o.scores.some(s=>!Array.isArray(s)||s.length!==6||s.some(v=>!Number.isFinite(v)||v<0||v>1))))throw Error('备份中的模型分数无效。');
+   if(o.scores&&(!Array.isArray(o.scores)||![3,4].includes(o.scores.length)||o.scores.some(s=>!Array.isArray(s)||s.length!==6||s.some(v=>!Number.isFinite(v)||v<0||v>1))))throw Error('备份中的模型分数无效。');
    const out={id:o.id,n:o.n,place:o.place??'',date:o.date,due:o.due??'',checked:o.checked??o.date,flag:!!o.flag};
    for(const k of ['name','src','scores'])if(o[k]!=null)out[k]=o[k];
    for(const k of ['scene','photoId','pred'])if(Number.isInteger(o[k])&&o[k]>=0)out[k]=o[k];

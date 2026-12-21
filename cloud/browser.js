@@ -58,14 +58,15 @@
     try{
       pending??=load(notify).catch(e=>{pending=null;throw e});
       const loaded=await pending,session=loaded.session;
-      notify('正在计算三个模型的输出')
+      notify('正在计算四个模型的输出')
       const scale=Math.min(1,960/Math.max(image.width,image.height)),w=Math.max(1,Math.round(image.width*scale)),h=Math.max(1,Math.round(image.height*scale))
       const ctx=canvas(w,h);ctx.drawImage(image,0,0,w,h)
       const {scores,cam}=await session.run({small:tensor(ctx.canvas,96),large:tensor(ctx.canvas,224)})
       const c=canvas(24,24),p=c.createImageData(24,24)
       for(let i=0;i<576;i++){const x=cam.data[i];p.data.set([255,220*(1-x),0,196*x],4*i)}
       c.putImageData(p,0,0);ctx.drawImage(c.canvas,0,0,w,h)
-      return {scores:[0,1,2].map(i=>Array.from(scores.data.slice(6*i,6*i+6))),heat:ctx.canvas.toDataURL('image/png'),model_variant:loaded.model_variant}
+      if(scores.data.length!==24)throw Error('请重新构建四模型浏览器权重')
+      return {scores:[0,1,2,3].map(i=>Array.from(scores.data.slice(6*i,6*i+6))),heat:ctx.canvas.toDataURL('image/png'),model_variant:loaded.model_variant}
     }finally{image.close()}
   }
 })()

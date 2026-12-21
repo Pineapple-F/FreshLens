@@ -11,7 +11,7 @@ class Bundle(nn.Module):
     super().__init__()
     self.cnn=engine.net
     self.vis=engine.vis.float().cpu()
-    self.H=engine.head;self.A=engine.get_adapter(adapter)
+    self.H=engine.head;self.adapters=[engine.get_adapter(v) for v in (('original','domain') if adapter=='both' else (adapter,))]
  def forward(self,small,large):
     f=self.cnn[:11](small)
     u=self.cnn[11:14](f)
@@ -23,12 +23,12 @@ class Bundle(nn.Module):
     grad=(grad@self.cnn[13].weight).reshape(1,128,12,12).sum((2,3),keepdim=True)/576.
     cam=(grad*f).sum(1).relu()
     h=self.vis(large).pooler_output
-    scores=torch.cat([z,logits(h,self.H),logits(h,self.H,self.A)]).softmax(1)
+    scores=torch.cat([z,logits(h,self.H),*(logits(h,self.H,a) for a in self.adapters)]).softmax(1)
     return scores,cam/(cam.max()+1.e-9)
 if __name__=='__main__':
  parser=argparse.ArgumentParser(description=__doc__)
  parser.add_argument('out',type=Path)
- parser.add_argument('--adapter',choices=['original','domain'],default='original')
+ parser.add_argument('--adapter',choices=['original','domain','both'],default='both')
  args=parser.parse_args()
  out=args.out;out.mkdir(exist_ok=True,parents=True)
  net=Bundle(Engine(),args.adapter).eval()

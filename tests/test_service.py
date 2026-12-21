@@ -54,6 +54,20 @@ def test_predict_decodes_and_limits_image_before_engine(monkeypatch):
     assert response.json()['backend']=='pytorch'
 
 
+def test_joint_request(monkeypatch):
+    class FakeEngine:
+        def run(self,im,variant):
+            assert variant=='both'
+            return {'scores':[[1,0,0,0,0,0]]*4,'heat':None}
+    monkeypatch.setattr(serve,'engine',FakeEngine())
+    monkeypatch.setattr(serve,'MODEL_FILES',[])
+    monkeypatch.setattr(serve,'domain_available',lambda:True)
+    response=client.post('/predict?model=both',files={'file':('fruit.png',picture(),'image/png')})
+    assert len(response.json()['scores'])==4
+    monkeypatch.setattr(serve,'domain_available',lambda:False)
+    assert client.post('/predict?model=both',files={'file':('fruit.png',picture(),'image/png')}).status_code==503
+
+
 def test_external_manifests_never_claim_home_captures():
     import json
     for path in (serve.R/'external_data').glob('*.json'):

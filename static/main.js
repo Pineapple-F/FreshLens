@@ -1,9 +1,12 @@
 'use strict'
 const $=id=>document.getElementById(id)
 const labels=['新鲜苹果','新鲜香蕉','新鲜橙子','腐坏苹果','腐坏香蕉','腐坏橙子']
-const models=['三层 CNN','零样本 CLIP','CLIP + LoRA','线性探针'],tags=['cnn','zero','lora','probe']
+const models=['三层 CNN','零样本 CLIP','CLIP + LoRA','LoRA 改进版','线性探针'],tags=['cnn','zero','lora','domain','probe']
 const modes={clean:'原图',dim:'弱光',bright:'过亮',border:'加框',spots:'斑点',block:'遮挡'}
-const {examples,summary,records,overlap}=experiment
+const {examples,summary,overlap}=experiment
+// Keep the published study rows intact. Only the archive includes both LoRA variants and the probe.
+const records=experiment.records.map(([file,label,cnn,zero,lora,probe],i)=>
+ [file,label,cnn,zero,lora,experiment.domainPredictions[i],probe])
 const pct=v=>(v*100).toFixed(2)+'%', top1=s=>s.indexOf(Math.max(...s)), pad=n=>String(n).padStart(4,'0')
 const pics=n=>window.FRESH_IMAGES?.[n]||'/static/'+n+(/^h?10[0-9]{3}$/.test(String(n))?'.jpg':'.png')
 const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
@@ -40,11 +43,11 @@ function show(k){
  $('filters').innerHTML=group(Object.keys(modes),key=>'<button data-filter="'+key+'" class="'+active(key===k)+'">'+modes[key]+'</button>')
  changeView(k==='clean'?'raw':'split')
  const pred=out.scores.map(top1),same=new Set(pred).size===1
- $('agreement').className=same?'':'warn';$('agreement').textContent=same?'三模型一致':'预测有分歧'
+ $('agreement').className=same?'':'warn';$('agreement').textContent=same?'四者一致':'预测有分歧'
  $('compare').innerHTML=scoreRows(out.scores,k==='clean'?null:current.clean.scores,current.scene||current)
  let errors=pred.map((v,i)=>v!==current.label?models[i]:null).filter(Boolean)
- const message=current.scene?'实景照片没有统一的外观标注。分歧反映模型给出了不同类别。':current.id!=null?(errors.length===3?'三个模型均与标注不符。':errors.length?errors.join('、')+' 与标注不符。':'三个模型均与标注相符。'):'无人工标注。请核对品种和外观后入库。'
- $('trace').innerHTML='<div class="readout">'+message+'<p>分数表示模型对各类别的判断。</p></div><details><summary>六类得分分布</summary>'+table(['类别',...models.slice(0,3)],labels.map((l,j)=>[l,...out.scores.map(a=>pct(a[j]))]))+'</details>'
+ const message=current.scene?'实景照片没有统一的外观标注。分歧反映模型给出了不同类别。':current.id!=null?(errors.length===4?'四个模型均与标注不符。':errors.length?errors.join('、')+' 与标注不符。':'四个模型均与标注相符。'):'无人工标注。请核对品种和外观后入库。'
+ $('trace').innerHTML='<div class="readout">'+message+'<p>分数表示模型对各类别的判断。</p></div><details><summary>六类得分分布</summary>'+table(['类别',...models.slice(0,4)],labels.map((l,j)=>[l,...out.scores.map(a=>pct(a[j]))]))+'</details>'
  displayPrediction(k)
 
  document.querySelectorAll('[data-batch]').forEach(b=>b.classList.toggle('on',batch[+b.dataset.batch]===current))
@@ -105,18 +108,18 @@ function renderPhotoDetail(){
  $('detailMeta').textContent=p.scene?'品种　'+varieties[p.scene.fruit]:'标注　'+labels[p.label]
  $('detailFilters').innerHTML=group(Object.keys(modes),key=>'<button data-detail-filter="'+key+'" class="'+active(key===detailVariant)+'">'+modes[key]+'</button>')
  const scores=o.scores,pred=scores.map(top1),same=new Set(pred).size===1
- const agreement=$('detailAgreement');agreement.className=same?'':'warn';agreement.textContent=same?'三模型一致':'预测有分歧'
+ const agreement=$('detailAgreement');agreement.className=same?'':'warn';agreement.textContent=same?'四者一致':'预测有分歧'
  $('detailResultTitle').textContent='模型预测'
  $('detailCompare').innerHTML=scoreRows(scores,detailVariant==='clean'?null:p.clean.scores,p.scene||p)
  const errors=pred.map((v,i)=>v!==p.label?models[i]:null).filter(Boolean)
- const message=p.scene?(same?'实景照片没有统一的外观标注，模型给出了相同类别。':'实景照片没有统一的外观标注。分歧反映模型给出了不同类别。'):errors.length===3?'三个模型均与标注不符。':errors.length?errors.join('、')+' 与标注不符。':'三个模型均与标注相符。'
+ const message=p.scene?(same?'实景照片没有统一的外观标注，模型给出了相同类别。':'实景照片没有统一的外观标注。分歧反映模型给出了不同类别。'):errors.length===4?'四个模型均与标注不符。':errors.length?errors.join('、')+' 与标注不符。':'四个模型均与标注相符。'
  $('detailReport').innerHTML='<p>'+message+(detailVariant==='clean'?'':' 当前为扰动结果。')+'</p>'
  if(p.scene){
   const x=examples[p.id]
   const link=(url,label)=>'<a class="under" href="'+escapeHTML(url)+'" target="_blank" rel="noopener noreferrer">'+escapeHTML(label)+' ↗</a>'
   $('detailCredit').innerHTML='<p>来源：Wikimedia Commons　·　题名《'+escapeHTML(x.title)+'》　·　作者 '+link(x.url,x.author)+'　·　许可 '+link(x.terms,x.license)+'</p>'
  }else $('detailCredit').replaceChildren()
- $('detailTrace').innerHTML='<div class="readout">'+message+'<p>分数表示模型对各类别的判断。</p></div>'+table(['类别',...models.slice(0,3)],labels.map((l,j)=>[l,...scores.map(a=>pct(a[j]))]))
+ $('detailTrace').innerHTML='<div class="readout">'+message+'<p>分数表示模型对各类别的判断。</p></div>'+table(['类别',...models.slice(0,4)],labels.map((l,j)=>[l,...scores.map(a=>pct(a[j]))]))
  const idx=detailIds.indexOf(p.id),count=detailIds.length
  $('photoBrowse').hidden=idx<0
  $('photoBrowse').innerHTML=idx<0?'':'<button data-act="photoPrev">← 上一张</button><span>'+(idx+1)+' / '+count+'</span><button data-act="photoNext">下一张 →</button>'
@@ -179,16 +182,18 @@ function photoBack(){
  }
  if(location.hash==='#photos')navigate();else location.hash='photos'
 }
-async function predict(blob,modelVariant=$('modelVersion')?.value||'original'){
+async function predict(blob){
  if(window.freshPredict)return window.freshPredict(blob,s=>notify(s,true))
  const form=new FormData();form.append('file',blob,'image.png')
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),90000)
  let r
- try{r=await fetch('/predict?model='+encodeURIComponent(modelVariant),{method:'POST',body:form,signal:controller.signal})}
+ try{r=await fetch('/predict?model=both',{method:'POST',body:form,signal:controller.signal})}
  catch(e){throw Error(e.name==='AbortError'?'识别等待超时，请重试。':'连接中断，请检查识别服务后重试。')}
  finally{clearTimeout(timeout)}
  if(!r.ok)throw Error((await r.json().catch(()=>null))?.detail||'推理未完成，请检查服务连接。')
- return r.json()
+ const result=await r.json()
+ if(result.scores?.length!==4)throw Error('未收到四模型结果，请检查服务版本。')
+ return result
 }
 async function tweak(k){
  const item=current,stamp=++serial
@@ -196,7 +201,7 @@ async function tweak(k){
  try{
   notify('正在计算扰动结果…',true)
   const b=await alter(item.url,k)
-  const data=item.id!=null?{scores:examples[item.id].variants[k]}:await predict(b,item.clean.model_variant||'original')
+  const data=item.id!=null?{scores:examples[item.id].variants[k]}:await predict(b)
   if(stamp!==serial)return
   if(current!==item){$('toast').hidden=true;return}
   item[k]={...data,url:URL.createObjectURL(b)};show(k)
@@ -204,12 +209,12 @@ async function tweak(k){
 }
 function batchView(){
  $('queue').hidden=batch.length<2
- $('queue').innerHTML='<div class="batchline"><h3>本次导入　'+batch.length+' 张</h3><button data-act="batchExport">下载批量结果 ↓</button></div><div class="batchscroll">'+group(batch,(o,i)=>'<button data-batch="'+i+'" class="'+active(o===current)+'"><img src="'+o.url+'" alt=""><span>'+escapeHTML(o.name)+'</span><small>'+labels[top1(o.clean.scores[2])]+'</small></button>')+'</div>'
+ $('queue').innerHTML='<div class="batchline"><h3>本次导入　'+batch.length+' 张</h3><button data-act="batchExport">下载批量结果 ↓</button></div><div class="batchscroll">'+group(batch,(o,i)=>'<button data-batch="'+i+'" class="'+active(o===current)+'"><img src="'+o.url+'" alt=""><span>'+escapeHTML(o.name)+'</span><small>'+labels[top1(o.clean.scores[3])]+'</small></button>')+'</div>'
 }
 async function upload(files,append=false){
  if(busy||!files.length||window.FRESH_STATIC)return
  if(files.length>12)return notify('每批最多 12 张。')
- const added=[],failed=[],selectedModel=$('modelVersion')?.value||'original';lastFailedFiles=[]
+ const added=[],failed=[];lastFailedFiles=[]
  clearTimeout(progressTimer)
  busy=$('upload').disabled=true
  document.querySelectorAll('[data-act="upload"]').forEach(b=>b.disabled=true)
@@ -232,7 +237,7 @@ async function upload(files,append=false){
      c.getContext('2d').drawImage(im,0,0,c.width,c.height)
      URL.revokeObjectURL(url);url=URL.createObjectURL(await new Promise(r=>c.toBlob(r,'image/png')))
     }
-    const clean=await predict(Math.max(im.naturalWidth,im.naturalHeight)>960?await(await fetch(url)).blob():f,selectedModel)
+    const clean=await predict(Math.max(im.naturalWidth,im.naturalHeight)>960?await(await fetch(url)).blob():f)
     added.push({name:f.name,url,clean})
    }catch(e){if(url)URL.revokeObjectURL(url);failed.push(f.name+'：'+e.message);lastFailedFiles.push(f)}
    $('uploadMeter').value=added.length+failed.length
@@ -373,10 +378,10 @@ function historyView(){
  (group(stock.log,v=>'<div class="event">'+escapeHTML(v)+'</div>')||'<p class="nothing">暂无变更记录。</p>')+'</div></div>'
 }
 function displayPrediction(k){
- const r=current[k].scores[2],p=top1(r)
+ const r=current[k].scores[3],p=top1(r)
  $('resultTitle').textContent='模型预测'
- const note=current.scene?(current.scene.fruit!==p%3?'图中为'+varieties[current.scene.fruit]+'，LoRA 可能认错了品种。请核对。':'已知品种为'+varieties[current.scene.fruit]+'，外观需自行核对。'):current.id!=null?'测试标注为'+labels[current.label]+'。':'上传图像没有预设标签。'
- $('report').innerHTML='<p>'+note+(k==='clean'?' 表单采用 LoRA 预测，可修改。':' 当前为扰动结果。')+(current.id==null?' 本次使用'+(current.clean.model_variant==='domain'?'改进版':'原始版')+'。':'')+'</p>'
+ const note=current.scene?(current.scene.fruit!==p%3?'图中为'+varieties[current.scene.fruit]+'，LoRA 改进版可能认错了品种。请核对。':'已知品种为'+varieties[current.scene.fruit]+'，外观需自行核对。'):current.id!=null?'测试标注为'+labels[current.label]+'。':'上传图像没有预设标签。'
+ $('report').innerHTML='<p>'+note+(k==='clean'?' 表单采用 LoRA 改进版预测，请核对品种和外观后再确认。':' 当前为扰动结果。')+'</p>'
  if(k!=='clean'){
   $('selection').innerHTML='<button class="solid" data-filter="clean">返回原图并核对</button>';return
  }
@@ -385,7 +390,7 @@ function displayPrediction(k){
  formPane()
 }
 function formPane(){
- let p=top1(current.clean.scores[2]),host=$('formPane')
+ let p=top1(current.clean.scores[3]),host=$('formPane')
  $('selection').querySelectorAll('[data-operation]').forEach((b,i)=>{b.classList.toggle('on',['add','out','review'][i]===action);b.disabled=i>0&&!stock.items.length})
  if(action==='add'){renderFields(host,{id:p,n:1,place:'果盘'},null,current);return}
  const suggested=stock.items.findIndex(o=>o.id%3===p%3)
@@ -411,7 +416,7 @@ function renderFields(host,o,index,item){
    const im=new Image();im.src=item.url;await im.decode()
    const canvas=document.createElement('canvas'),k=160/Math.max(im.width,im.height);canvas.width=Math.max(1,im.width*k);canvas.height=Math.max(1,im.height*k)
    canvas.getContext('2d').drawImage(im,0,0,canvas.width,canvas.height)
-   delete record.scene;record.photoId=item.id??null;record.scores=item.clean.scores;record.src=canvas.toDataURL('image/jpeg',.82);record.pred=top1(item.clean.scores[2]);record.name=item.name
+   delete record.scene;record.photoId=item.id??null;record.scores=item.clean.scores;record.src=canvas.toDataURL('image/jpeg',.82);record.pred=top1(item.clean.scores[3]);record.name=item.name
   }
   if(origin!==stock)return
   const next=structuredClone(stock)
@@ -477,7 +482,7 @@ async function snap(){
 $('camera').onchange=$('file').onchange
 window.inspectSample=n=>{target=null;openPhoto(+n)}
 window.openArchive=({model:m=2,truth='',pred=''})=>{
- model=+m;scope={truth:String(truth),pred:String(pred),q:'',kind:''};page=0;location.hash='archive'
+ model=typeof m==='string'?tags.indexOf(m):m;scope={truth:String(truth),pred:String(pred),q:'',kind:''};page=0;location.hash='archive'
 }
 const actions={
  retryUpload:()=>upload([...lastFailedFiles],true),
@@ -621,9 +626,9 @@ function renderPhotos(){
  document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.shelf===shelf))
  showGallery()
 }
-const namesShort=['三层 CNN','零样本 CLIP','CLIP + LoRA']
+const namesShort=models.slice(0,4)
 function scoreRows(scores,origin=null,reference=null){
- return group([0,1,2],i=>{
+ return group(scores,(_,i)=>{
   const p=top1(scores[i]),v=scores[i][p]
   const diff=origin?v-origin[i][p]:0
   const wrong=reference&&(reference.fruit!=null?reference.fruit!==p%3:reference.label!=null&&reference.label!==p)
@@ -649,15 +654,15 @@ function showGallery(){
  photoIds=items.map(o=>o.n)
  const tabs=(a,key,v,start=0)=>group(a,(label,i)=>'<button data-'+key+'="'+(i+start)+'" aria-pressed="'+(v===i+start)+'">'+label+'</button>')
  const sameCount=kinds.filter(o=>o.same).length
- const totals=group([0,1,2],i=>{
+ const totals=group([0,1,2,3],i=>{
   const hits=subset.filter(o=>o.correct[i]).length
   return '<button data-gallery-error="'+i+'" aria-pressed="'+(mistake===i)+'" title="筛选'+namesShort[i]+(test?'分类':'品种')+'错误"><span>'+namesShort[i]+'</span><b>'+hits+'<small> / '+subset.length+'</small></b><span class="scoreLine"><i style="width:'+(subset.length?100*hits/subset.length:0)+'%"></i></span></button>'
  })
  $('gallery').innerHTML='<div class="sceneTools"><div>'+tabs(['全部','苹果','香蕉','橙子'],'gallery-fruit',selectedFruit,-1)+'</div>'+
- '<div>'+tabs(['所有结果','有分歧 '+(kinds.length-sameCount),'三者一致 '+sameCount],'gallery-match',selectedMatch)+'</div><b aria-live="polite">'+items.length+' 张</b><span class="photoSource">'+(test?'数据来源：<a class="under" href="https://www.kaggle.com/datasets/sriramr/fruits-fresh-and-rotten-for-classification" target="_blank" rel="noopener">Fresh and Rotten Fruits</a>的公开测试集':'数据来源：Wikimedia Commons 的真实照片')+'</span></div>'+
+ '<div>'+tabs(['所有结果','有分歧 '+(kinds.length-sameCount),'四者一致 '+sameCount],'gallery-match',selectedMatch)+'</div><b aria-live="polite">'+items.length+' 张</b><span class="photoSource">'+(test?'数据来源：<a class="under" href="https://www.kaggle.com/datasets/sriramr/fruits-fresh-and-rotten-for-classification" target="_blank" rel="noopener">Fresh and Rotten Fruits</a>的公开测试集':'数据来源：Wikimedia Commons 的真实照片')+'</span></div>'+
  '<div class="modelTotals"><div><h2>'+(test?'六分类正确数':'品种识别正确数')+'</h2><small>'+(test?'仅统计当前样图':'只核对品种')+'，点击模型看错例'+'</small></div>'+totals+'</div>'+
  (mistake<0?'':'<button data-gallery-error="'+mistake+'" class="dismiss">仅看'+namesShort[mistake]+(test?'分类':'品种')+'错误　×</button>')+
- '<div class="sceneGrid">'+(group(items,({n,x,fruit,same})=>'<article><button data-sample="'+n+'"><span class="scenePhoto"><img src="'+pics(n)+'" loading="lazy" alt="'+(test?'标注为'+labels[x.label]:varieties[fruit])+'"><span class="ribbon '+(same?'match':'')+'">'+(same?'三者一致':'有分歧')+'</span>'+(test?'<span class="truthTag">标注 '+labels[x.label]+'</span>':'')+'</span>'+scoreRows(x.scores,null,x)+'</button></article>')||
+ '<div class="sceneGrid">'+(group(items,({n,x,fruit,same})=>'<article><button data-sample="'+n+'"><span class="scenePhoto"><img src="'+pics(n)+'" loading="lazy" alt="'+(test?'标注为'+labels[x.label]:varieties[fruit])+'"><span class="ribbon '+(same?'match':'')+'">'+(same?'四者一致':'有分歧')+'</span>'+(test?'<span class="truthTag">标注 '+labels[x.label]+'</span>':'')+'</span>'+scoreRows(x.scores,null,x)+'</button></article>')||
  '<div class="noMatch">没有符合条件的照片。<button data-act="resetPhotos" class="under">重置筛选</button></div>')+'</div>'
 }
 

@@ -30,7 +30,7 @@ manifest['version']=hashlib.sha256(json.dumps(manifest,sort_keys=True).encode())
 (model/'manifest.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')
 shutil.copy2(app/'results/summary.json',dist/'summary')
 s=(app/'static/index.html').read_text(encoding='utf-8')
-for asset in ['style.css','main.js','gallery.js','paper.js','lab.js','lab.css','perturb.js','experience.css','experience.js','storage.js','external-panel.js','external-results.js']:
+for asset in ['style.css','main.js','gallery.js','domain-results.js','paper.js','lab.js','lab.css','perturb.js','experience.css','experience.js','storage.js','external-panel.js','external-results.js']:
     rev=hashlib.sha256((assets/asset).read_bytes()).hexdigest()[:10]
     s=s.replace('/static/'+asset+'"','/static/'+asset+'?v='+rev+'"')
 s=s.replace('</head>','<script src="/runtime/ort.wasm.min.js"></script><script src="/runtime/browser.js"></script></head>')

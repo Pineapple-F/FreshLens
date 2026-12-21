@@ -6,7 +6,7 @@
 
 使用 **Python 3.12+**（本次固定的 NumPy 要求 3.12）。Windows 双击“启动鲜知.bat”，或运行 `python launch.py`。它会创建环境、安装依赖并下载校验视觉模型；首次准备需要网络。支持 `python launch.py --proxy http://127.0.0.1:10808` 使用自己的代理。启动后访问 http://127.0.0.1:8765/ 。
 
-新增识别进度与失败重试、库存 JSON 备份恢复、实拍照片测试页、可选改进版模型、动态模型分片/校验/缓存，以及 Windows 编码和离线打包修复。原权重和原公开实验保留。实拍照片测试使用 Sultana 和 FruitVision 数据集，来源见报告。
+新增识别进度与失败重试、库存 JSON 备份恢复、实拍照片测试页、四模型联合推理、动态模型分片/校验/缓存，以及 Windows 编码和离线打包修复。原权重和原公开实验保留。实拍照片测试使用 Sultana 和 FruitVision 数据集，来源见报告。
 
 家庭场景照片测试已补充：从两套数据中选出 240 张浅色背景的桌面近拍，六类各 40 张，重新计算四种模型的结果。网页可查看样图、结果和照片清单。
 
@@ -23,6 +23,14 @@
 [在线体验](https://freshlens.fruit-demo.workers.dev/) · [果篮照片](https://freshlens.fruit-demo.workers.dev/#photos) · [模型评测](https://freshlens.fruit-demo.workers.dev/#lab) · [预测档案](https://freshlens.fruit-demo.workers.dev/#archive) · [下载模型权重](https://github.com/Pineapple-F/FreshLens/releases/tag/v1.0.0)
 
 课程选题 Pantry Lens。网页只检查苹果、香蕉、橙子的可见外观。开发和实测环境为 Apple Silicon、Python 3.11、PyTorch 2.8.0。随包附六类样例、模型和实际训练结果。
+
+## 四模型推理与复测
+
+「我的果篮」上传调用 `POST /predict?model=both`，按 CNN、零样本 CLIP、原始 LoRA、改进版 LoRA 的顺序返回四组六分类分数。两版共享一次图像编码。表单采用改进版原图预测，用户可修改并确认入库。旧版三组分数的备份仍可导入。旧接口的默认输出保持三组。
+
+「模型评测」仅在「实拍测试」展示改进版指标及训练数据说明。预测档案仍可筛选改进版逐图结果。改进版用 Sultana 的训练子集适配。在 Kaggle 测试集上，原始版和改进版的腐坏识别率分别为 95.18% 和 74.32%，漏报分别为 74 和 394 张，误报分别为 12 和 2 张。改进版的名称不代表它在所有数据集上都更准确。Sultana 的四模型对照仅使用保留测试子集。
+
+准备好现有权重及包含 `test/` 的 Kaggle 数据目录后，运行 `python evaluate_domain.py "$DATA"`。可附加 `--manifest tmp/kaggle-audit/official_paths.csv` 用官方 ZIP 目录的 file、crc32 两列校验图片。该命令仅推理，生成 `results/domain_kaggle.json` 和 `static/domain-results.js`，保留原始三模型记录。仅重建网页快照时运行 `python domain_snapshot.py`。运行 `python -m pytest tests/test_domain.py` 核验结果。详见[四模型测试报告](docs/FOUR_MODELS.md)。
 
 ## 从 GitHub 获取模型
 
@@ -85,7 +93,7 @@ features.py 缓存冻结视觉编码器的输出，缓存目录必须和数据�
 
 ## 果篮照片与测试样图
 
-[果篮照片](https://freshlens.fruit-demo.workers.dev/#photos) 位于「测试照片」页，收录 24 张 Wikimedia Commons 的真实照片，苹果、香蕉、橙子各 8 张。可按品种筛选，也可以只看三种模型意见不同的照片。点击 CLIP + LoRA 的正确数，筛选品种错例。打开绿色盘子中的苹果，可进入独立详情页查看三种模型的类别与分数、CNN 热力图和五种扰动结果。图片署名和许可集中在网页底部的「图片许可」，每张实景照片的详情页也会展示题名、作者和许可；原图链接、许可条款和文件校验值见 [来源清单](results/gallery.json)。实景照片只用于体验，不纳入公开测试集或家庭实拍评测。
+[果篮照片](https://freshlens.fruit-demo.workers.dev/#photos) 位于「测试照片」页，收录 24 张 Wikimedia Commons 的真实照片，苹果、香蕉、橙子各 8 张。可按品种筛选，也可以只看四种模型意见不同的照片。点击 CLIP + LoRA 的正确数，筛选品种错例。打开绿色盘子中的苹果，可进入独立详情页查看四种模型的类别与分数、CNN 热力图和五种扰动结果。图片署名和许可集中在网页底部的「图片许可」，每张实景照片的详情页也会展示题名、作者和许可；原图链接、许可条款和文件校验值见 [来源清单](results/gallery.json)。实景照片只用于体验，不纳入公开测试集或家庭实拍评测。
 
 「测试照片」页的「测试样图」子标签来自 [Fresh and Rotten Fruits](https://www.kaggle.com/datasets/sriramr/fruits-fresh-and-rotten-for-classification)的公开测试集（已有 2,698 条测试记录中选出 60 张，六类各 10 张）。两组照片点击后均进入独立详情子页 `#photo/<编号>`，只查看模型结果、热力图与五种扰动效果，不提供库存管理或入库操作。用户上传的照片仍在识别结果对比页 `#scan` 核对品种、外观与数量后确认入库。安装依赖并备好权重后，运行 `python gallery.py` 可用随包照片重新计算新增 54 张图的结果。若要从原始数据集重新选取补充的 30 张测试图，运行 `python gallery.py --dataset "$DATA"`。
 
@@ -105,10 +113,11 @@ features.py 缓存冻结视觉编码器的输出，缓存目录必须和数据�
 
 论文的线性探针、100 次匹配对照与八种秩的复现方法见 CONTROL_STUDY.md。全部常规分析采用按文件名分组后的保留测试集。旧的近似配对结果（summary.json 中 clean162、overlap162）没有逐一匹配增强类型，正式论文采用 control_overlap.json。论文源码同级 audit.py 另核对来源等权和决策矩阵。网页的 paper.js 内嵌了本次实测结果快照，不会随重新训练自动改写。变更数据后应先重算结果再更新快照。
 
-「我的果篮」包含「果篮库存」和「出入记录」两个子页面：果篮库存展示库存分布与库存明细，出入记录查看近七天数量变化、变更明细并管理备份；「测试照片」页包含果篮照片和测试样图，前者来自 Wikimedia Commons 的真实照片，后者来自 [Fresh and Rotten Fruits](https://www.kaggle.com/datasets/sriramr/fruits-fresh-and-rotten-for-classification)的公开测试集，点击后进入独立详情子页只读查看模型结果与扰动。用户上传的照片在识别结果对比页核对后入库。其他页面包括模型评测和预测档案。照片分析使用 CNN、零样本和秩 8 投影微调。模型评测和预测档案增加冻结表征的线性探针。档案有完整 2,698 条记录，其中 60 张提供图像预览。库存增减均由用户确认。测试图的编号是测试文件的零基索引，实景照片单独从 10001 编号。公开样例调用预先保存的模型输出，用户上传会触发实际计算。
+「我的果篮」包含「果篮库存」和「出入记录」两个子页面：果篮库存展示库存分布与库存明细，出入记录查看近七天数量变化、变更明细并管理备份；「测试照片」页包含果篮照片和测试样图，前者来自 Wikimedia Commons 的真实照片，后者来自 [Fresh and Rotten Fruits](https://www.kaggle.com/datasets/sriramr/fruits-fresh-and-rotten-for-classification)的公开测试集，点击后进入独立详情子页只读查看模型结果与扰动。用户上传的照片在识别结果对比页核对后入库。其他页面包括模型评测和预测档案。照片分析使用 CNN、零样本 CLIP、原始及改进版 LoRA。模型评测和预测档案增加冻结表征的线性探针。档案有完整 2,698 条记录，其中 60 张提供图像预览。库存增减均由用户确认。测试图的编号是测试文件的零基索引，实景照片单独从 10001 编号。公开样例调用预先保存的模型输出，用户上传会触发实际计算。
 
 - 本机版调用 PyTorch 原始模型。线上版使用浏览器端的 ONNX Runtime Web。首次上传会下载约 108 MB 量化网络和约 11 MB 的运行时，之后网页内共享同一个推理会话。样例不需要下载模型。
-- ONNX 量化图依据原 CNN 的全连接权重反算最后一个卷积块的 Grad-CAM。使用部署图重新推理时，在相同 PIL 输入下相对原结果，三种分类器分别有 2、135、34 张 Top-1 发生变化，详见 results/onnx_parity.json。网页浏览器还会自行解码和缩放，故显示分数可能进一步变化。主实验和网页模型评测表统一采用原 PyTorch 结果。
+- 四模型版量化图在相同 PIL 输入下，CNN、零样本、原始 LoRA 和改进版分别有 2、137、38、129 张与 PyTorch 参考标签不同，详见 `results/onnx_parity_four.json`。网站评测采用 PyTorch 记录，浏览器上传推理使用量化模型。
+- 历史三模型 ONNX 量化图依据原 CNN 的全连接权重反算最后一个卷积块的 Grad-CAM。使用部署图重新推理时，在相同 PIL 输入下相对原结果，三种分类器分别有 2、135、34 张 Top-1 发生变化，详见 results/onnx_parity.json。网页浏览器还会自行解码和缩放，故显示分数可能进一步变化。主实验和网页模型评测表统一采用原 PyTorch 结果。
 - 实测网络图片来源、文件哈希和原始 API 分数见 results/external.json。页面实际导入时先用 Canvas 缩小长边超过 960 像素的原图。公网版的三图测试见 results/cloud_smoke.json。外部图只作案例，不并入家庭实拍。浏览器量化版与原始模型的分数略有不同，三张图的首选类别一致。
 - 外部测试图的来源为 Wikimedia Commons 的 Red Apple.jpg（Abhijit Tembhekar，CC BY 2.0）、Banana-Single.jpg（Evan-Amos，CC BY-SA 3.0）和 Rotten, moldy and decaying oranges.jpg（Downtowngal，公有领域）。在 FreshLens 下运行 python cloud/get_images.py 后，开着本机服务执行 python test_external.py external 即可核对。
 - 云端构建和重新发布说明见 cloud/README.md。另有预构建的 Cloudflare 部署包，可直接用本地 HTTP 服务器运行，不必重新导出模型。

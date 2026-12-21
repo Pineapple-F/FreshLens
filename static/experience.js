@@ -11,7 +11,7 @@
   try{
    const response=await fetch('/health');if(!response.ok)throw Error();
    const info=await response.json();host.classList.toggle('unavailable',!info.can_predict);
-   $('modelChoice').hidden=!info.domain_available;
+   if(!info.domain_available){host.classList.add('unavailable');text.textContent='改进版尚未准备好，请检查模型文件';retry.hidden=false;return;}
    text.textContent=info.can_predict?'识别服务已就绪 · 上传照片即可分析':'识别服务尚未就绪 · 样例仍可浏览，请先准备模型';
    retry.hidden=info.can_predict;
   }catch{host.classList.add('unavailable');text.textContent='暂时无法连接识别服务 · 请检查本地服务后重试';retry.hidden=false;}

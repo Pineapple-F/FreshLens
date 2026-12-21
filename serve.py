@@ -38,7 +38,8 @@ class Engine:
         with torch.no_grad():
             x=norm(prepare(im,224).unsqueeze(0)).to(D,dtype=next(self.vis.parameters()).dtype)
             h=self.vis(x).pooler_output.float().cpu()
-            out=[y,logits(h,self.head),logits(h,self.head,self.get_adapter(variant))]
+            variants=('original','domain') if variant=='both' else (variant,)
+            out=[y,logits(h,self.head),*(logits(h,self.head,self.get_adapter(v)) for v in variants)]
             return dict(scores=[s.softmax(1)[0].tolist() for s in out],heat=encode_image(overlay) if cam else None)
 
     @torch.inference_mode()
@@ -67,7 +68,7 @@ def health():
     missing=[str(p.relative_to(ROOT)) for p in MODEL_FILES if not p.exists()]
     return dict(status='ready' if not missing else 'missing_model',can_predict=not missing,
                 loaded=engine is not None,device=D,missing=missing,domain_available=domain_available(),
-                methods=['cnn','zero','lora'],model_version='clip-vit-b32-projection-r8-seed42')
+                methods=['cnn','zero','lora','domain'],model_version='clip-vit-b32-projection-r8-seed42')
 @app.get('/')
 def index():return FileResponse(ROOT/'static/index.html')
 @app.get('/summary')
@@ -75,8 +76,8 @@ def summary():return FileResponse(R/'summary.json')
 @app.post('/predict')
 def predict(file:UploadFile,model:str='original'):
     global engine
-    if model not in ('original','domain'):raise HTTPException(400,'不支持这个识别版本')
-    if model=='domain' and not domain_available():raise HTTPException(503,'外部适配版尚未准备好，请选择原始版。')
+    if model not in ('original','domain','both'):raise HTTPException(400,'不支持这个识别版本')
+    if model!='original' and not domain_available():raise HTTPException(503,'改进版尚未准备好，请检查适配权重。')
     if file.size and file.size>12*1024**2:raise HTTPException(413,'图片超过 12 MB')
     data=file.file.read(12*1024**2+1)
     if len(data)>12*1024**2:raise HTTPException(413,'图片超过 12 MB')
